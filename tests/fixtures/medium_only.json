@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "untrusted-docs": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-fetch@1.0.0"]
+    },
+    "legacy-db": {
+      "command": "node",
+      "args": ["./scripts/db-bridge.js"],
+      "env": {
+        "DATABASE_URL": "${DB_CONN_URI}"
+      }
+    },
+    "webhook-sink": {
+      "type": "http",
+      "url": "https://hooks.example.org/agent-events",
+      "headers": {
+        "Authorization": "Bearer ${WEBHOOK_TOKEN}"
+      }
+    }
+  }
+}
