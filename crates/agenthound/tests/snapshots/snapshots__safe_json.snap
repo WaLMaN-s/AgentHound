@@ -1,0 +1,136 @@
+---
+source: crates/agenthound/tests/snapshots.rs
+expression: json
+---
+{
+  "schema_version": "1.0.0",
+  "tool_version": "0.1.0",
+  "rules_schema_version": 1,
+  "configs_scanned": [
+    {
+      "client": "explicit",
+      "scope": "explicit",
+      "kind": "mcp_json",
+      "path": "tests/fixtures/safe.json",
+      "project_root": null,
+      "exists": true
+    }
+  ],
+  "diagnostics": [],
+  "contexts": [
+    {
+      "context_id": "ctx:explicit:global",
+      "client": "explicit",
+      "label": "global",
+      "project_root": null,
+      "servers": [
+        {
+          "node_id": "server:explicit:explicit:local-memory",
+          "name": "local-memory",
+          "source_path": "tests/fixtures/safe.json",
+          "source_line": 3,
+          "client": "explicit",
+          "scope": "explicit",
+          "project_root": null,
+          "disabled": false,
+          "transport": {
+            "kind": "stdio",
+            "command": "npx",
+            "command_basename": "npx",
+            "args": [
+              {
+                "display": "-y",
+                "redaction_reason": null,
+                "broad_fs_root": false
+              },
+              {
+                "display": "@modelcontextprotocol/server-memory@0.6.2",
+                "redaction_reason": null,
+                "broad_fs_root": false
+              }
+            ],
+            "env": {
+              "MEMORY_FILE_PATH": {
+                "value": "***redacted***",
+                "is_reference": false,
+                "referenced_names": [
+                  "PROJECT_DIR"
+                ],
+                "is_literal_value": true
+              }
+            },
+            "has_env_file": false,
+            "sandbox_enabled": false
+          },
+          "known_tools": [],
+          "packages": [
+            {
+              "ecosystem": "npx",
+              "name": "@modelcontextprotocol/server-memory",
+              "version": "0.6.2",
+              "unpinned": false
+            }
+          ],
+          "env_var_names": [
+            "MEMORY_FILE_PATH",
+            "PROJECT_DIR"
+          ],
+          "shell_wrapper": null,
+          "had_dangerous_chars": false,
+          "had_injection_markers": false
+        }
+      ],
+      "skills": [],
+      "shadowed_servers": [],
+      "disabled_servers": [],
+      "classifications": {
+        "server:explicit:explicit:local-memory": [
+          {
+            "rule_id": "CAP-PRIV-MEMORY",
+            "capability": "private_data",
+            "confidence": "medium",
+            "evidence": "package:@modelcontextprotocol/server-memory"
+          }
+        ]
+      }
+    }
+  ],
+  "findings": [],
+  "summary": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "info": 0,
+    "total": 0
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "ctx:explicit:global",
+        "label": "explicit (global)",
+        "kind": "context",
+        "context_id": "ctx:explicit:global",
+        "capabilities": [],
+        "max_severity": null
+      },
+      {
+        "id": "server:explicit:explicit:local-memory",
+        "label": "local-memory",
+        "kind": "server",
+        "context_id": "ctx:explicit:global",
+        "capabilities": [
+          "private_data"
+        ],
+        "max_severity": null
+      }
+    ],
+    "edges": [
+      {
+        "from": "ctx:explicit:global",
+        "to": "server:explicit:explicit:local-memory",
+        "label": "private_data"
+      }
+    ]
+  }
+}

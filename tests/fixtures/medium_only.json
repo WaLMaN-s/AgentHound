@@ -1,9 +1,5 @@
 {
   "mcpServers": {
-    "untrusted-docs": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-fetch@1.0.0"]
-    },
     "legacy-db": {
       "command": "node",
       "args": ["./scripts/db-bridge.js"],

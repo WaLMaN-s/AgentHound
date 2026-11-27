@@ -9,6 +9,14 @@ repository.workspace = true
 [lints]
 workspace = true
 
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/agenthound-v{ version }-{ target }.{ archive-format }"
+bin-dir = "agenthound{ binary-ext }"
+pkg-fmt = "tgz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"
+
 [dependencies]
 agenthound-core = { workspace = true, features = ["schemars"] }
 agenthound-report.workspace = true

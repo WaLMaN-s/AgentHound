@@ -6,9 +6,7 @@ use std::path::Path;
 use serde::Deserialize;
 
 use crate::error::RulesError;
-use crate::model::{
-    Capability, CapabilityMatch, Confidence, ServerConfig, SkillConfig, Transport,
-};
+use crate::model::{Capability, CapabilityMatch, Confidence, ServerConfig, SkillConfig, Transport};
 use crate::textio;
 
 /// Current rules schema version understood by this build.
@@ -88,8 +86,7 @@ impl Ruleset {
 
     /// Parse and validate a ruleset from a TOML string.
     pub fn from_toml_str(input: &str) -> Result<Self, RulesError> {
-        let raw: RawRuleset =
-            toml::from_str(input).map_err(|e| RulesError::Toml(e.to_string()))?;
+        let raw: RawRuleset = toml::from_str(input).map_err(|e| RulesError::Toml(e.to_string()))?;
         if raw.schema_version != RULES_SCHEMA_VERSION {
             return Err(RulesError::SchemaVersion {
                 found: raw.schema_version,
@@ -187,33 +184,26 @@ impl Ruleset {
 
 fn match_server_rule(rule: &CapabilityRule, server: &ServerConfig) -> Option<String> {
     for pkg in &server.packages {
-        if rule
-            .packages
-            .iter()
-            .any(|p| glob_match_ci(p, &pkg.name))
-        {
+        if rule.packages.iter().any(|p| glob_match_ci(p, &pkg.name)) {
             return Some(format!("package:{}", pkg.name));
         }
     }
     if let Transport::Stdio {
         command_basename, ..
     } = &server.transport
-    {
-        if rule
+        && rule
             .commands
             .iter()
             .any(|p| glob_match_ci(p, command_basename))
-        {
-            return Some(format!("command:{command_basename}"));
-        }
+    {
+        return Some(format!("command:{command_basename}"));
     }
     if let Transport::Remote {
         host: Some(host), ..
     } = &server.transport
+        && rule.hosts.iter().any(|p| host_match(p, host))
     {
-        if rule.hosts.iter().any(|p| host_match(p, host)) {
-            return Some(format!("host:{host}"));
-        }
+        return Some(format!("host:{host}"));
     }
     for env in &server.env_var_names {
         if rule.env_vars.iter().any(|p| glob_match_ci(p, env)) {
@@ -244,19 +234,15 @@ fn match_skill_rule(rule: &CapabilityRule, skill: &SkillConfig) -> Option<String
         }
         if let Some(mcp_rest) = base.strip_prefix("mcp__") {
             let parts: Vec<&str> = mcp_rest.split("__").collect();
-            if let Some(srv) = parts.first() {
-                if rule
-                    .server_names
-                    .iter()
-                    .any(|p| server_name_match(p, srv))
-                {
-                    return Some(format!("allowed_tool_mcp_server:{srv}"));
-                }
+            if let Some(srv) = parts.first()
+                && rule.server_names.iter().any(|p| server_name_match(p, srv))
+            {
+                return Some(format!("allowed_tool_mcp_server:{srv}"));
             }
-            if let Some(t) = parts.get(1) {
-                if rule.tool_names.iter().any(|p| glob_match_ci(p, t)) {
-                    return Some(format!("allowed_tool_mcp:{t}"));
-                }
+            if let Some(t) = parts.get(1)
+                && rule.tool_names.iter().any(|p| glob_match_ci(p, t))
+            {
+                return Some(format!("allowed_tool_mcp:{t}"));
             }
         }
     }
@@ -312,12 +298,12 @@ pub fn glob_match_ci(pattern: &str, text: &str) -> bool {
     let mut star_t = 0usize;
 
     while ti < t.len() {
-        if let (Some(pc), Some(tc)) = (p.get(pi), t.get(ti)) {
-            if *pc == '?' || *pc == *tc {
-                pi += 1;
-                ti += 1;
-                continue;
-            }
+        if let (Some(pc), Some(tc)) = (p.get(pi), t.get(ti))
+            && (*pc == '?' || *pc == *tc)
+        {
+            pi += 1;
+            ti += 1;
+            continue;
         }
         if p.get(pi) == Some(&'*') {
             star_p = Some(pi);
@@ -364,8 +350,12 @@ mod tests {
 
     #[test]
     fn rejects_empty_matchers() {
-        let bad = "schema_version = 1\n[[rules]]\nid='X'\ncapability='code_exec'\nconfidence='high'\n";
-        assert!(matches!(Ruleset::from_toml_str(bad), Err(RulesError::Invalid(_))));
+        let bad =
+            "schema_version = 1\n[[rules]]\nid='X'\ncapability='code_exec'\nconfidence='high'\n";
+        assert!(matches!(
+            Ruleset::from_toml_str(bad),
+            Err(RulesError::Invalid(_))
+        ));
     }
 
     #[test]

@@ -7,8 +7,7 @@ use serde::Serialize;
 
 use crate::error::ReportError;
 
-const SARIF_SCHEMA: &str =
-    "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json";
+const SARIF_SCHEMA: &str = "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json";
 const SARIF_VERSION: &str = "2.1.0";
 
 #[derive(Serialize)]
@@ -113,15 +112,17 @@ struct SarifRegion {
 pub fn render_sarif(result: &ScanResult) -> Result<String, ReportError> {
     let mut rules_map: BTreeMap<String, SarifRule> = BTreeMap::new();
     for f in &result.findings {
-        rules_map.entry(f.rule_id.clone()).or_insert_with(|| SarifRule {
-            id: f.rule_id.clone(),
-            short_description: SarifMessage {
-                text: rule_short_desc(&f.rule_id, f),
-            },
-            default_configuration: SarifDefaultConfig {
-                level: sarif_level(f.severity),
-            },
-        });
+        rules_map
+            .entry(f.rule_id.clone())
+            .or_insert_with(|| SarifRule {
+                id: f.rule_id.clone(),
+                short_description: SarifMessage {
+                    text: rule_short_desc(&f.rule_id, f),
+                },
+                default_configuration: SarifDefaultConfig {
+                    level: sarif_level(f.severity),
+                },
+            });
     }
 
     let results = result
@@ -136,9 +137,10 @@ pub fn render_sarif(result: &ScanResult) -> Result<String, ReportError> {
                     SarifLocation {
                         physical_location: SarifPhysicalLocation {
                             artifact_location: SarifArtifactLocation { uri },
-                            region: loc.line.filter(|l| *l >= 1).map(|l| SarifRegion {
-                                start_line: l,
-                            }),
+                            region: loc
+                                .line
+                                .filter(|l| *l >= 1)
+                                .map(|l| SarifRegion { start_line: l }),
                         },
                     }
                 })
@@ -150,7 +152,12 @@ pub fn render_sarif(result: &ScanResult) -> Result<String, ReportError> {
             let msg = if f.path.is_empty() {
                 format!("{}: {}", f.title, f.explanation)
             } else {
-                format!("{} | Path: {} | {}", f.title, f.path.join(" -> "), f.explanation)
+                format!(
+                    "{} | Path: {} | {}",
+                    f.title,
+                    f.path.join(" -> "),
+                    f.explanation
+                )
             };
 
             SarifResult {

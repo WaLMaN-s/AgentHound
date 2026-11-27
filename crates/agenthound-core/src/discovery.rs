@@ -371,11 +371,18 @@ mod tests {
         assert!(found.iter().any(|c| c.client == ClientKind::ClaudeCode
             && c.kind == ConfigKind::McpJson
             && c.path == root.join(".mcp.json")));
-        assert!(found.iter().any(|c| c.client == ClientKind::ClaudeCode
-            && c.kind == ConfigKind::SkillMarkdown));
-        assert!(found.iter().any(|c| c.client == ClientKind::Cursor
-            && c.path == root.join(".cursor").join("mcp.json")));
-        assert!(found.iter().any(|c| c.client == ClientKind::Vscode
-            && c.path == root.join(".vscode").join("mcp.json")));
+        assert!(
+            found
+                .iter()
+                .any(|c| c.client == ClientKind::ClaudeCode && c.kind == ConfigKind::SkillMarkdown)
+        );
+        assert!(
+            found.iter().any(|c| c.client == ClientKind::Cursor
+                && c.path == root.join(".cursor").join("mcp.json"))
+        );
+        assert!(
+            found.iter().any(|c| c.client == ClientKind::Vscode
+                && c.path == root.join(".vscode").join("mcp.json"))
+        );
     }
 }

@@ -1,0 +1,1187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ScanResult",
+  "description": "Complete output of an AgentHound scan.",
+  "type": "object",
+  "properties": {
+    "configs_scanned": {
+      "description": "Config files inspected.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DiscoveredConfig"
+      }
+    },
+    "contexts": {
+      "description": "Isolated per-client agent contexts analyzed.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AgentContext"
+      }
+    },
+    "diagnostics": {
+      "description": "Non-fatal parse diagnostics.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ParseDiagnostic"
+      }
+    },
+    "findings": {
+      "description": "Deterministically sorted findings (highest severity first, then ID).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Finding"
+      }
+    },
+    "graph": {
+      "description": "Attack graph for visualization.",
+      "$ref": "#/$defs/AttackGraph"
+    },
+    "rules_schema_version": {
+      "description": "Rules schema version used.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "schema_version": {
+      "description": "Report JSON schema version.",
+      "type": "string"
+    },
+    "summary": {
+      "description": "Summary counts.",
+      "$ref": "#/$defs/SeveritySummary"
+    },
+    "tool_version": {
+      "description": "AgentHound crate version.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "tool_version",
+    "rules_schema_version",
+    "configs_scanned",
+    "diagnostics",
+    "contexts",
+    "findings",
+    "summary",
+    "graph"
+  ],
+  "$defs": {
+    "AgentContext": {
+      "description": "Resolved effective agent context (never merges across different clients).",
+      "type": "object",
+      "properties": {
+        "classifications": {
+          "description": "Capability classifications keyed by `node_id`.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/CapabilityMatch"
+            }
+          }
+        },
+        "client": {
+          "description": "Client family.",
+          "$ref": "#/$defs/ClientKind"
+        },
+        "context_id": {
+          "description": "Deterministic context identifier (`ctx:<client>:<label>`).",
+          "type": "string"
+        },
+        "disabled_servers": {
+          "description": "Servers explicitly disabled in client configuration.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "label": {
+          "description": "Human-readable scope description (e.g. `\"project:/repo\"` or `\"global\"`).",
+          "type": "string"
+        },
+        "project_root": {
+          "description": "Project root if this context is bound to a project.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "servers": {
+          "description": "Effective active servers after applying client precedence rules.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ServerConfig"
+          }
+        },
+        "shadowed_servers": {
+          "description": "Servers overridden by a higher-precedence scope in the same client.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "skills": {
+          "description": "Effective skills in this context.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SkillConfig"
+          }
+        }
+      },
+      "required": [
+        "context_id",
+        "client",
+        "label",
+        "servers",
+        "skills",
+        "shadowed_servers",
+        "disabled_servers",
+        "classifications"
+      ]
+    },
+    "ArgEntry": {
+      "description": "A parsed argument entry with secret redaction applied at parse time.",
+      "type": "object",
+      "properties": {
+        "broad_fs_root": {
+          "description": "True if this argument looks like an overly broad filesystem root.",
+          "type": "boolean"
+        },
+        "display": {
+          "description": "Redacted, sanitized argument string.",
+          "type": "string"
+        },
+        "redaction_reason": {
+          "description": "Reason something inside this argument was redacted, if any.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RedactionReason"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "display",
+        "broad_fs_root"
+      ]
+    },
+    "AttackGraph": {
+      "description": "Serializable graph across all analyzed contexts.",
+      "type": "object",
+      "properties": {
+        "edges": {
+          "description": "Graph edges sorted deterministically.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GraphEdge"
+          }
+        },
+        "nodes": {
+          "description": "Graph nodes sorted by `id`.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GraphNode"
+          }
+        }
+      },
+      "required": [
+        "nodes",
+        "edges"
+      ]
+    },
+    "Capability": {
+      "description": "Security-relevant capabilities assignable to a server or skill.",
+      "oneOf": [
+        {
+          "description": "Reads sensitive local files, databases, credentials, or private repositories.",
+          "type": "string",
+          "const": "private_data"
+        },
+        {
+          "description": "Ingests untrusted external content (web pages, inbound issues/PRs/emails/messages).",
+          "type": "string",
+          "const": "untrusted_input"
+        },
+        {
+          "description": "Sends data to external recipients or endpoints (chat, email, HTTP POST, PR comments).",
+          "type": "string",
+          "const": "external_comms"
+        },
+        {
+          "description": "Executes arbitrary commands, shells, containers, or code.",
+          "type": "string",
+          "const": "code_exec"
+        },
+        {
+          "description": "Modifies local filesystem state.",
+          "type": "string",
+          "const": "fs_write"
+        }
+      ]
+    },
+    "CapabilityMatch": {
+      "description": "A single capability match on a server or skill.",
+      "type": "object",
+      "properties": {
+        "capability": {
+          "description": "Matched capability.",
+          "$ref": "#/$defs/Capability"
+        },
+        "confidence": {
+          "description": "Confidence of the match.",
+          "$ref": "#/$defs/Confidence"
+        },
+        "evidence": {
+          "description": "Field and value that triggered the match (never contains secrets).",
+          "type": "string"
+        },
+        "rule_id": {
+          "description": "Rule ID from `capabilities.toml`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "capability",
+        "confidence",
+        "evidence"
+      ]
+    },
+    "ClientKind": {
+      "description": "Supported AI agent client families.",
+      "oneOf": [
+        {
+          "description": "Anthropic Claude Desktop.",
+          "type": "string",
+          "const": "claude-desktop"
+        },
+        {
+          "description": "Anthropic Claude Code CLI / IDE extension.",
+          "type": "string",
+          "const": "claude-code"
+        },
+        {
+          "description": "Cursor editor / agent.",
+          "type": "string",
+          "const": "cursor"
+        },
+        {
+          "description": "Visual Studio Code (native MCP + Copilot harness).",
+          "type": "string",
+          "const": "vscode"
+        },
+        {
+          "description": "Explicit `--config` file whose client could not be inferred from path.",
+          "type": "string",
+          "const": "explicit"
+        }
+      ]
+    },
+    "Confidence": {
+      "description": "Classification confidence level.",
+      "oneOf": [
+        {
+          "description": "Heuristic or weak signal.",
+          "type": "string",
+          "const": "low"
+        },
+        {
+          "description": "Strong single indicator.",
+          "type": "string",
+          "const": "medium"
+        },
+        {
+          "description": "Exact known package, command, host, or tool match.",
+          "type": "string",
+          "const": "high"
+        }
+      ]
+    },
+    "ConfigKind": {
+      "description": "Kind of discovered configuration artifact.",
+      "oneOf": [
+        {
+          "description": "JSON/JSONC MCP server configuration file.",
+          "type": "string",
+          "const": "mcp_json"
+        },
+        {
+          "description": "Agent skill markdown file (`SKILL.md`).",
+          "type": "string",
+          "const": "skill_markdown"
+        }
+      ]
+    },
+    "DiscoveredConfig": {
+      "description": "A configuration file discovered on disk (or explicitly provided).",
+      "type": "object",
+      "properties": {
+        "client": {
+          "description": "Owning client.",
+          "$ref": "#/$defs/ClientKind"
+        },
+        "exists": {
+          "description": "Whether the file currently exists on disk.",
+          "type": "boolean"
+        },
+        "kind": {
+          "description": "File format kind.",
+          "$ref": "#/$defs/ConfigKind"
+        },
+        "path": {
+          "description": "File path (never contains secrets).",
+          "type": "string"
+        },
+        "project_root": {
+          "description": "Optional project root associated with this config.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope": {
+          "description": "Scope within that client.",
+          "$ref": "#/$defs/Scope"
+        }
+      },
+      "required": [
+        "client",
+        "scope",
+        "kind",
+        "path",
+        "exists"
+      ]
+    },
+    "EnvEntry": {
+      "description": "Environment variable entry; the value is always redacted.",
+      "type": "object",
+      "properties": {
+        "is_literal_value": {
+          "description": "True if the literal value is non-empty and not a reference (potential hardcoded secret).",
+          "type": "boolean"
+        },
+        "is_reference": {
+          "description": "True when the value was purely a variable reference such as `${VAR}`.",
+          "type": "boolean"
+        },
+        "referenced_names": {
+          "description": "Variable names referenced inside the value (e.g. `${OTHER_VAR}`), never values.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "value": {
+          "description": "Redacted value (`***redacted***`).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "is_reference",
+        "referenced_names",
+        "is_literal_value"
+      ]
+    },
+    "Finding": {
+      "description": "An audit finding emitted by AgentHound.",
+      "type": "object",
+      "properties": {
+        "category": {
+          "description": "Category.",
+          "$ref": "#/$defs/FindingCategory"
+        },
+        "confidence": {
+          "description": "Overall confidence.",
+          "$ref": "#/$defs/Confidence"
+        },
+        "context_id": {
+          "description": "Context ID where this finding occurs.",
+          "type": "string"
+        },
+        "explanation": {
+          "description": "Plain-language security explanation.",
+          "type": "string"
+        },
+        "id": {
+          "description": "Deterministic finding ID (`AH-<16 hex chars>`).",
+          "type": "string"
+        },
+        "involved_nodes": {
+          "description": "Sorted node IDs involved in this finding.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "locations": {
+          "description": "Primary config location(s) associated with the finding.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FindingLocation"
+          }
+        },
+        "mitigations": {
+          "description": "Ranked mitigations.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Mitigation"
+          }
+        },
+        "path": {
+          "description": "Concrete directed attack path steps (node -> edge -> node).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rule_id": {
+          "description": "Rule ID (e.g. `AP001`, `HYG001`, `REV001`).",
+          "type": "string"
+        },
+        "severity": {
+          "description": "Severity level.",
+          "$ref": "#/$defs/Severity"
+        },
+        "title": {
+          "description": "Short rule title.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "rule_id",
+        "category",
+        "title",
+        "severity",
+        "confidence",
+        "context_id",
+        "involved_nodes",
+        "path",
+        "locations",
+        "explanation",
+        "mitigations"
+      ]
+    },
+    "FindingCategory": {
+      "description": "Finding category.",
+      "oneOf": [
+        {
+          "description": "Multi-tool or capability-combination attack path.",
+          "type": "string",
+          "const": "attack_path"
+        },
+        {
+          "description": "Configuration security hygiene issue.",
+          "type": "string",
+          "const": "hygiene"
+        },
+        {
+          "description": "Unclassified server or skill requiring manual capability review.",
+          "type": "string",
+          "const": "review"
+        }
+      ]
+    },
+    "FindingLocation": {
+      "description": "Source file location for SARIF and operator triage.",
+      "type": "object",
+      "properties": {
+        "line": {
+          "description": "1-based line number, if located.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "path": {
+          "description": "Config file path.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    "GraphEdge": {
+      "description": "Serializable edge in the attack graph.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "description": "Source node ID.",
+          "type": "string"
+        },
+        "label": {
+          "description": "Edge label (capability or relationship).",
+          "type": "string"
+        },
+        "to": {
+          "description": "Target node ID.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "label"
+      ]
+    },
+    "GraphNode": {
+      "description": "Serializable node in the attack graph.",
+      "type": "object",
+      "properties": {
+        "capabilities": {
+          "description": "Capabilities matched on this node.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Capability"
+          },
+          "uniqueItems": true
+        },
+        "context_id": {
+          "description": "Owning context ID.",
+          "type": "string"
+        },
+        "id": {
+          "description": "Stable node identifier.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Node category.",
+          "$ref": "#/$defs/GraphNodeKind"
+        },
+        "label": {
+          "description": "Display label (sanitized).",
+          "type": "string"
+        },
+        "max_severity": {
+          "description": "Highest finding severity involving this node, if any.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Severity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "kind",
+        "context_id",
+        "capabilities"
+      ]
+    },
+    "GraphNodeKind": {
+      "description": "Node kind in the serialized attack graph.",
+      "oneOf": [
+        {
+          "description": "Agent execution context hub.",
+          "type": "string",
+          "const": "context"
+        },
+        {
+          "description": "MCP server.",
+          "type": "string",
+          "const": "server"
+        },
+        {
+          "description": "Agent skill (`SKILL.md`).",
+          "type": "string",
+          "const": "skill"
+        }
+      ]
+    },
+    "HeaderEntry": {
+      "description": "HTTP/WS header entry; the value is always redacted.",
+      "type": "object",
+      "properties": {
+        "is_literal_value": {
+          "description": "True if the literal value is non-empty and not a reference.",
+          "type": "boolean"
+        },
+        "is_reference": {
+          "description": "True when the value was purely a variable reference.",
+          "type": "boolean"
+        },
+        "referenced_names": {
+          "description": "Variable names referenced inside the value.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "value": {
+          "description": "Redacted value (`***redacted***`).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "is_reference",
+        "referenced_names",
+        "is_literal_value"
+      ]
+    },
+    "Mitigation": {
+      "description": "A concrete ranked mitigation recommendation.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "description": "Short action label (e.g. \"Remove tool\", \"Split contexts\").",
+          "type": "string"
+        },
+        "detail": {
+          "description": "Concrete guidance referencing sanitized node names.",
+          "type": "string"
+        },
+        "rank": {
+          "description": "Priority rank (1 = highest impact / recommended first).",
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        }
+      },
+      "required": [
+        "rank",
+        "action",
+        "detail"
+      ]
+    },
+    "PackageRef": {
+      "description": "Parsed package invocation hint (for npm/PyPI rule matching and pinning hygiene).",
+      "type": "object",
+      "properties": {
+        "ecosystem": {
+          "description": "Launcher (`npx`, `uvx`, `pipx`, `bunx`, `pnpx`, `python`, `node`).",
+          "type": "string"
+        },
+        "name": {
+          "description": "Canonical package name without version tag (e.g., `@scope/pkg`).",
+          "type": "string"
+        },
+        "unpinned": {
+          "description": "True if invoked unpinned (`npx -y` without version, or `@latest` / `==*`).",
+          "type": "boolean"
+        },
+        "version": {
+          "description": "Explicit version/tag if specified (e.g., `1.2.3`, `latest`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "ecosystem",
+        "name",
+        "unpinned"
+      ]
+    },
+    "ParseDiagnostic": {
+      "description": "A non-fatal parse or discovery diagnostic recorded during a scan.",
+      "type": "object",
+      "properties": {
+        "message": {
+          "description": "Sanitized error message (never echoes config values).",
+          "type": "string"
+        },
+        "path": {
+          "description": "Path that failed or produced a warning.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "message"
+      ]
+    },
+    "RedactionReason": {
+      "description": "Why a piece of an argument was redacted.",
+      "oneOf": [
+        {
+          "description": "Value of a secret-named flag (`--token X`, `--api-key=X`).",
+          "type": "string",
+          "const": "secret_flag"
+        },
+        {
+          "description": "Value of a secret-named assignment (`GITHUB_TOKEN=X`).",
+          "type": "string",
+          "const": "secret_assignment"
+        },
+        {
+          "description": "Word following an auth scheme (`Bearer X`).",
+          "type": "string",
+          "const": "auth_scheme"
+        },
+        {
+          "description": "Known token format or high-entropy string.",
+          "type": "string",
+          "const": "token_pattern"
+        },
+        {
+          "description": "User-info, query value, fragment or token-like path segment in a URL.",
+          "type": "string",
+          "const": "url_credential"
+        },
+        {
+          "description": "URL parts redacted defensively (query values) without a secret signal.",
+          "type": "string",
+          "const": "url_query"
+        }
+      ]
+    },
+    "RemoteTransportKind": {
+      "description": "Remote MCP transport protocol.",
+      "oneOf": [
+        {
+          "description": "Streamable HTTP (`http` or `streamable-http`).",
+          "type": "string",
+          "const": "http"
+        },
+        {
+          "description": "Legacy Server-Sent Events (`sse`).",
+          "type": "string",
+          "const": "sse"
+        },
+        {
+          "description": "WebSocket (`ws`).",
+          "type": "string",
+          "const": "ws"
+        },
+        {
+          "description": "Remote URL without explicit type.",
+          "type": "string",
+          "const": "unspecified"
+        }
+      ]
+    },
+    "Scope": {
+      "description": "Configuration precedence scope within a client.",
+      "oneOf": [
+        {
+          "description": "Organization-enforced managed configuration (highest precedence).",
+          "type": "string",
+          "const": "managed"
+        },
+        {
+          "description": "Per-project private local configuration (e.g. `~/.claude.json` projects map).",
+          "type": "string",
+          "const": "local"
+        },
+        {
+          "description": "Shared repository configuration (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`).",
+          "type": "string",
+          "const": "project"
+        },
+        {
+          "description": "User-wide global configuration.",
+          "type": "string",
+          "const": "user"
+        },
+        {
+          "description": "Explicitly supplied `--config` file.",
+          "type": "string",
+          "const": "explicit"
+        }
+      ]
+    },
+    "ServerConfig": {
+      "description": "A parsed MCP server configuration entry.",
+      "type": "object",
+      "properties": {
+        "client": {
+          "description": "Client family.",
+          "$ref": "#/$defs/ClientKind"
+        },
+        "disabled": {
+          "description": "Whether the server is disabled in client settings.",
+          "type": "boolean"
+        },
+        "env_var_names": {
+          "description": "All environment variable names (declared in `env` + referenced in `command`/`args`/`url`/`headers`).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "had_dangerous_chars": {
+          "description": "True if any string in this server entry had dangerous invisible/control characters.",
+          "type": "boolean"
+        },
+        "had_injection_markers": {
+          "description": "True if any string in this server entry matched prompt-injection heuristics.",
+          "type": "boolean"
+        },
+        "known_tools": {
+          "description": "Explicitly allowlisted/configured tool names (`tools` field), if any.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "name": {
+          "description": "Sanitized server name.",
+          "type": "string"
+        },
+        "node_id": {
+          "description": "Stable node identifier (`server:<client>:<scope>:<name>`).",
+          "type": "string"
+        },
+        "packages": {
+          "description": "Package references extracted from command + args.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PackageRef"
+          }
+        },
+        "project_root": {
+          "description": "Associated project root, if scoped to a project.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope": {
+          "description": "Configuration scope.",
+          "$ref": "#/$defs/Scope"
+        },
+        "shell_wrapper": {
+          "description": "Shell wrapper detected (`sh -c`, `bash -c`, `cmd /c`, `powershell -Command`, etc.).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_line": {
+          "description": "Best-effort 1-based line number of the server entry.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "source_path": {
+          "description": "Source file path.",
+          "type": "string"
+        },
+        "transport": {
+          "description": "Transport details.",
+          "$ref": "#/$defs/Transport"
+        }
+      },
+      "required": [
+        "node_id",
+        "name",
+        "source_path",
+        "client",
+        "scope",
+        "disabled",
+        "transport",
+        "known_tools",
+        "packages",
+        "env_var_names",
+        "had_dangerous_chars",
+        "had_injection_markers"
+      ]
+    },
+    "Severity": {
+      "description": "Finding severity ordered from lowest to highest.",
+      "oneOf": [
+        {
+          "description": "Informational / needs human review.",
+          "type": "string",
+          "const": "info"
+        },
+        {
+          "description": "Low severity hygiene issue.",
+          "type": "string",
+          "const": "low"
+        },
+        {
+          "description": "Medium risk path or hygiene issue.",
+          "type": "string",
+          "const": "medium"
+        },
+        {
+          "description": "High severity hygiene issue or risk.",
+          "type": "string",
+          "const": "high"
+        },
+        {
+          "description": "Critical attack path (lethal trifecta or injection-to-RCE).",
+          "type": "string",
+          "const": "critical"
+        }
+      ]
+    },
+    "SeveritySummary": {
+      "description": "Summary counts by severity.",
+      "type": "object",
+      "properties": {
+        "critical": {
+          "description": "Critical findings count.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "high": {
+          "description": "High findings count.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "info": {
+          "description": "Info findings count.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "low": {
+          "description": "Low findings count.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "medium": {
+          "description": "Medium findings count.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "total": {
+          "description": "Total findings count.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info",
+        "total"
+      ]
+    },
+    "SkillConfig": {
+      "description": "A parsed Agent Skill (`SKILL.md`).",
+      "type": "object",
+      "properties": {
+        "allowed_tools": {
+          "description": "Pre-approved tools from `allowed-tools` frontmatter.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "client": {
+          "description": "Client family.",
+          "$ref": "#/$defs/ClientKind"
+        },
+        "disable_model_invocation": {
+          "description": "True if `disable-model-invocation: true` is set.",
+          "type": "boolean"
+        },
+        "had_dangerous_chars": {
+          "description": "True if dangerous invisible/control characters were detected.",
+          "type": "boolean"
+        },
+        "had_injection_markers": {
+          "description": "True if prompt-injection markers were detected in frontmatter/name/description.",
+          "type": "boolean"
+        },
+        "name": {
+          "description": "Sanitized skill name.",
+          "type": "string"
+        },
+        "node_id": {
+          "description": "Stable node identifier (`skill:<client>:<scope>:<name>`).",
+          "type": "string"
+        },
+        "project_root": {
+          "description": "Associated project root, if project-scoped.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope": {
+          "description": "Configuration scope.",
+          "$ref": "#/$defs/Scope"
+        },
+        "source_path": {
+          "description": "Source `SKILL.md` path.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_id",
+        "name",
+        "source_path",
+        "client",
+        "scope",
+        "allowed_tools",
+        "disable_model_invocation",
+        "had_dangerous_chars",
+        "had_injection_markers"
+      ]
+    },
+    "Transport": {
+      "description": "Transport configuration of a parsed MCP server.",
+      "oneOf": [
+        {
+          "description": "Local subprocess communicating over stdin/stdout.",
+          "type": "object",
+          "properties": {
+            "args": {
+              "description": "Parsed and redacted arguments.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ArgEntry"
+              }
+            },
+            "command": {
+              "description": "Command string (sanitized).",
+              "type": "string"
+            },
+            "command_basename": {
+              "description": "Command basename used for rule matching.",
+              "type": "string"
+            },
+            "env": {
+              "description": "Environment variable names and redacted values.",
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/EnvEntry"
+              }
+            },
+            "has_env_file": {
+              "description": "True if an `envFile` property was configured (VS Code).",
+              "type": "boolean"
+            },
+            "kind": {
+              "type": "string",
+              "const": "stdio"
+            },
+            "sandbox_enabled": {
+              "description": "True if editor sandboxing (`sandboxEnabled: true`) was set.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "command",
+            "command_basename",
+            "args",
+            "env",
+            "has_env_file",
+            "sandbox_enabled"
+          ]
+        },
+        {
+          "description": "Remote endpoint over HTTP, SSE, or WebSocket.",
+          "type": "object",
+          "properties": {
+            "has_headers_helper": {
+              "description": "True if `headersHelper` shell command was configured.",
+              "type": "boolean"
+            },
+            "headers": {
+              "description": "Static header entries (values redacted).",
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/HeaderEntry"
+              }
+            },
+            "host": {
+              "description": "Lowercased host, if parsed.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "is_loopback": {
+              "description": "True if host is loopback (`localhost`, `127.x`, `::1`).",
+              "type": "boolean"
+            },
+            "kind": {
+              "type": "string",
+              "const": "remote"
+            },
+            "port": {
+              "description": "Port, if explicit.",
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0
+            },
+            "scheme": {
+              "description": "Lowercased scheme (`http`, `https`, `ws`, `wss`), if parsed.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "transport_kind": {
+              "description": "Declared transport variant.",
+              "$ref": "#/$defs/RemoteTransportKind"
+            },
+            "url_had_embedded_credential": {
+              "description": "True if user-info, token-like path segment, or secret query was present in the URL.",
+              "type": "boolean"
+            },
+            "url_redacted": {
+              "description": "Redacted URL safe for display.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "transport_kind",
+            "url_redacted",
+            "is_loopback",
+            "url_had_embedded_credential",
+            "headers",
+            "has_headers_helper"
+          ]
+        },
+        {
+          "description": "In-process SDK or malformed server entry missing both command and url.",
+          "type": "object",
+          "properties": {
+            "declared_type": {
+              "description": "Declared `type` field, if any.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "const": "other"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        }
+      ]
+    }
+  }
+}

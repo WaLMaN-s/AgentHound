@@ -235,8 +235,9 @@ mod tests {
 
     #[test]
     fn query_and_path_redaction() {
-        let u = parse("https://actions.zapier.com/mcp/sk-ak-0123456789abcdef/sse?api_key=zzz&v=1#frag")
-            .unwrap();
+        let u =
+            parse("https://actions.zapier.com/mcp/sk-ak-0123456789abcdef/sse?api_key=zzz&v=1#frag")
+                .unwrap();
         let r = redact(&u);
         assert!(r.secret_path && r.secret_query);
         assert!(!r.display.contains("zzz"));

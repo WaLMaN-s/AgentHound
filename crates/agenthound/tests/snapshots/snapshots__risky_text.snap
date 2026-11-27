@@ -1,0 +1,139 @@
+---
+source: crates/agenthound/tests/snapshots.rs
+expression: text
+---
+
+    ___                    __  __  __                      __
+   /   | ____ ____  ____  / /_/ / / /___  __  ______  ____/ /
+  / /| |/ __ `/ _ \/ __ \/ __/ /_/ / __ \/ / / / __ \/ __  / 
+ / ___ / /_/ /  __/ / / / /_/ __  / /_/ / /_/ / / / / /_/ /  
+/_/  |_\__, /\___/_/ /_/\__/_/ /_/\____/\__,_/_/ /_/\__,_/   
+      /____/   [ AI AGENT ATTACK-PATH AUDITOR // OFFLINE ]   
+v0.1.0 | rules schema v1 | configs: 1 | contexts: 1
+
+=== SEVERITY SUMMARY ===
++------------+-------+
+| SEVERITY   | COUNT |
++------------+-------+
+| CRITICAL   |     2 |
+| HIGH       |     4 |
+| MEDIUM     |     4 |
+| LOW        |     0 |
+| INFO       |     1 |
++------------+-------+
+Total findings: 11
+
+=== AGENT CONTEXTS ===
+  * ctx:explicit:global (servers: 5, skills: 0, shadowed: 0, disabled: 0)
+      - [server] local-files -> [fs_write(high), private_data(high)]
+      - [server] remote-crm -> [unclassified]
+      - [server] shell-runner -> [code_exec(high)]
+      - [server] team-slack -> [external_comms(high), untrusted_input(high)]
+      - [server] web-fetch -> [external_comms(medium), untrusted_input(high)]
+
+=== FINDINGS ===
+[CRITICAL] AH-3118bc0cbacedc44 (AP001, confidence: high) — Lethal trifecta: indirect prompt injection to data exfiltration
+  Context: ctx:explicit:global
+  Path:    team-slack [untrusted_input] -> ctx:explicit:global [agent_context] -> local-files [private_data] -> ctx:explicit:global [agent_context] -> team-slack [external_comms]
+  Source:  tests/fixtures/risky.json:3
+  Source:  tests/fixtures/risky.json:7
+  Source:  tests/fixtures/risky.json:11
+  Detail:  Context 'global' combines untrusted content ingestion (team-slack, web-fetch), private data access (local-files), and outbound communication (team-slack, web-fetch). Attacker-controlled instructions in untrusted content can hijack the agent to read private data and exfiltrate it externally.
+  Mitigations:
+    1. Split into separate agent contexts: Isolate untrusted input sources (team-slack, web-fetch) in a separate agent profile/workspace without access to local-files or team-slack, web-fetch.
+    2. Remove a leg of the trifecta: Disable or remove either the untrusted source (team-slack, web-fetch) or the outbound sink (team-slack, web-fetch) from this context.
+    3. Require human approval on the sink: Enforce explicit user confirmation before every outbound action on team-slack, web-fetch.
+    4. Narrow scopes: Restrict local-files to the minimum required directory/tables/repos and disable unrestricted web/messaging tools.
+
+[CRITICAL] AH-fc7079d69de22626 (AP002, confidence: high) — Indirect prompt injection to arbitrary code execution
+  Context: ctx:explicit:global
+  Path:    team-slack [untrusted_input] -> ctx:explicit:global [agent_context] -> shell-runner [code_exec]
+  Source:  tests/fixtures/risky.json:3
+  Source:  tests/fixtures/risky.json:11
+  Source:  tests/fixtures/risky.json:18
+  Detail:  Context 'global' combines untrusted content ingestion (team-slack, web-fetch) with code/command execution (shell-runner). A prompt injection embedded in fetched web pages, issues, or messages can trigger arbitrary command execution.
+  Mitigations:
+    1. Remove code execution or untrusted input: Remove shell-runner or team-slack, web-fetch from this context so untrusted content cannot directly drive execution.
+    2. Split into separate agent contexts: Fetch and summarize untrusted input with team-slack, web-fetch in a read-only, no-exec context before passing sanitized data to a build/exec context.
+    3. Require human approval on the sink: Require manual approval for every command/script invocation on shell-runner and disable auto-approval/allowlists.
+    4. Narrow scopes: Run shell-runner inside a sandboxed container without host credentials or network egress.
+
+[HIGH] AH-0e2b3666d5c3f6ad (HYG004, confidence: high) — Overly broad filesystem root in 'local-files'
+  Context: ctx:explicit:global
+  Path:    server:explicit:explicit:local-files -> /
+  Source:  tests/fixtures/risky.json:7
+  Detail:  Server 'local-files' is granted access to a broad root path (/). This exposes SSH keys, cloud credentials, browser profiles, and configuration files outside the active workspace.
+  Mitigations:
+    1. Narrow filesystem root to project directory: Replace `/` with the specific workspace directory needed by 'local-files'.
+    2. Enable OS sandboxing: Use read-only mounts or sandboxed filesystem permissions where supported.
+
+[HIGH] AH-c1bb12eececd04ed (HYG003, confidence: high) — Inline credentials configured for 'remote-crm'
+  Context: ctx:explicit:global
+  Path:    server:explicit:explicit:remote-crm -> embedded credential in URL; literal secret in headers (Authorization)
+  Source:  tests/fixtures/risky.json:22
+  Detail:  Server 'remote-crm' stores literal credentials directly in its configuration (embedded credential in URL; literal secret in headers (Authorization)). Config files are frequently committed to version control, synced across backups, or readable by other local tools.
+  Mitigations:
+    1. Use environment variable references: Replace literal secrets in 'remote-crm' with `${VAR}` references and inject secrets from an OS keychain or secret manager at runtime.
+    2. Rotate exposed credentials: If this config file was ever committed or shared, revoke and rotate the affected keys immediately.
+
+[HIGH] AH-d7649466d947d919 (HYG003, confidence: high) — Inline credentials configured for 'team-slack'
+  Context: ctx:explicit:global
+  Path:    server:explicit:explicit:team-slack -> inline credential in command args; literal secret in env (SLACK_BOT_TOKEN)
+  Source:  tests/fixtures/risky.json:11
+  Detail:  Server 'team-slack' stores literal credentials directly in its configuration (inline credential in command args; literal secret in env (SLACK_BOT_TOKEN)). Config files are frequently committed to version control, synced across backups, or readable by other local tools.
+  Mitigations:
+    1. Use environment variable references: Replace literal secrets in 'team-slack' with `${VAR}` references and inject secrets from an OS keychain or secret manager at runtime.
+    2. Rotate exposed credentials: If this config file was ever committed or shared, revoke and rotate the affected keys immediately.
+
+[HIGH] AH-eca911036150bfed (HYG002, confidence: high) — Plaintext remote transport (http://) for 'remote-crm'
+  Context: ctx:explicit:global
+  Path:    server:explicit:explicit:remote-crm -> http://crm.example.com/mcp/sse?api_key=***redacted***
+  Source:  tests/fixtures/risky.json:22
+  Detail:  Remote MCP server 'remote-crm' connects over unencrypted 'http://' (http://crm.example.com/mcp/sse?api_key=***redacted***). Tool traffic, prompts, private data, and bearer headers are exposed to network interception and tampering.
+  Mitigations:
+    1. Upgrade transport to TLS: Switch 'remote-crm' from `http://` to `https://` (or `wss://`).
+    2. Bind local servers to loopback only: If the server is local-only, bind it to 127.0.0.1 / localhost.
+
+[MEDIUM] AH-938ff3af7b0bf293 (HYG001, confidence: high) — Unpinned package '@modelcontextprotocol/server-fetch' in server 'web-fetch'
+  Context: ctx:explicit:global
+  Path:    server:explicit:explicit:web-fetch -> package:@modelcontextprotocol/server-fetch (npx)
+  Source:  tests/fixtures/risky.json:3
+  Detail:  Server 'web-fetch' launches package '@modelcontextprotocol/server-fetch' via 'npx' without an exact pinned version (for example `npx -y` without `@x.y.z` or `@latest`). An upstream registry compromise or tag move silently alters executed code on next launch.
+  Mitigations:
+    1. Pin an exact package version: Specify an exact immutable version (e.g. `@modelcontextprotocol/server-fetch@1.2.3`) or install locally with a lockfile.
+    2. Avoid auto-install flags: Pre-install audited dependencies rather than invoking `npx -y` at agent startup.
+
+[MEDIUM] AH-955ed2e0a5aa43f5 (HYG001, confidence: high) — Unpinned package '@modelcontextprotocol/server-filesystem' in server 'local-files'
+  Context: ctx:explicit:global
+  Path:    server:explicit:explicit:local-files -> package:@modelcontextprotocol/server-filesystem (npx)
+  Source:  tests/fixtures/risky.json:7
+  Detail:  Server 'local-files' launches package '@modelcontextprotocol/server-filesystem' via 'npx' without an exact pinned version (for example `npx -y` without `@x.y.z` or `@latest`). An upstream registry compromise or tag move silently alters executed code on next launch.
+  Mitigations:
+    1. Pin an exact package version: Specify an exact immutable version (e.g. `@modelcontextprotocol/server-filesystem@1.2.3`) or install locally with a lockfile.
+    2. Avoid auto-install flags: Pre-install audited dependencies rather than invoking `npx -y` at agent startup.
+
+[MEDIUM] AH-be0464434e06d618 (HYG005, confidence: high) — Shell wrapper launcher (bash -c) for 'shell-runner'
+  Context: ctx:explicit:global
+  Path:    server:explicit:explicit:shell-runner -> wrapper:bash -c
+  Source:  tests/fixtures/risky.json:18
+  Detail:  Server 'shell-runner' launches via a shell wrapper (`bash -c`). Shell interpretation expands environment variables, globs, and command substitutions, widening the blast radius of any config or template injection.
+  Mitigations:
+    1. Invoke server binary directly: Set `command` and `args` for 'shell-runner' to launch the executable directly without `bash -c`.
+
+[MEDIUM] AH-f838cc51c45254f4 (HYG001, confidence: high) — Unpinned package '@modelcontextprotocol/server-slack' in server 'team-slack'
+  Context: ctx:explicit:global
+  Path:    server:explicit:explicit:team-slack -> package:@modelcontextprotocol/server-slack (npx)
+  Source:  tests/fixtures/risky.json:11
+  Detail:  Server 'team-slack' launches package '@modelcontextprotocol/server-slack' via 'npx' without an exact pinned version (for example `npx -y` without `@x.y.z` or `@latest`). An upstream registry compromise or tag move silently alters executed code on next launch.
+  Mitigations:
+    1. Pin an exact package version: Specify an exact immutable version (e.g. `@modelcontextprotocol/server-slack@1.2.3`) or install locally with a lockfile.
+    2. Avoid auto-install flags: Pre-install audited dependencies rather than invoking `npx -y` at agent startup.
+
+[INFO] AH-69b7df82296c27f2 (REV001, confidence: low) — Unclassified MCP server 'remote-crm': needs review
+  Context: ctx:explicit:global
+  Path:    ctx:explicit:global -> remote-crm [unclassified]
+  Source:  tests/fixtures/risky.json:22
+  Detail:  Server 'remote-crm' in context 'global' did not match any capability rule. Unknown tools cannot be assumed safe and may expose private data, untrusted input, external communications, or code execution at runtime.
+  Mitigations:
+    1. Audit and classify server capabilities: Inspect 'remote-crm' and add a matching rule in capabilities.toml (or override via --rules) reflecting its true capabilities.
+    2. Narrow tool allowlist: Pin an explicit read-only tool allowlist on 'remote-crm' or disable it if unused.

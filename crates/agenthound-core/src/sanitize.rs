@@ -53,14 +53,12 @@ pub fn has_dangerous_chars(s: &str) -> bool {
 #[must_use]
 pub fn clean(s: &str, max_chars: usize) -> String {
     let mut out = String::with_capacity(s.len().min(max_chars.saturating_mul(4)));
-    let mut count = 0usize;
-    for c in s.chars() {
+    for (count, c) in s.chars().enumerate() {
         if count >= max_chars {
             out.push('\u{2026}');
             return out;
         }
         out.push(if is_dangerous_char(c) { REPLACEMENT } else { c });
-        count += 1;
     }
     out
 }

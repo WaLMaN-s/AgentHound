@@ -115,38 +115,38 @@ fn parse_mcp_json_bytes(config: &DiscoveredConfig, bytes: &[u8]) -> Result<Parse
     );
 
     // Claude Code `~/.claude.json` per-project local scopes under `"projects"`.
-    if let Some(projects_val) = root.get("projects") {
-        if let Some(projects_obj) = projects_val.as_object() {
-            let mut proj_keys: Vec<&String> = projects_obj.keys().collect();
-            proj_keys.sort();
-            for proj_key in proj_keys {
-                let Some(proj_obj) = projects_obj.get(proj_key).and_then(Value::as_object) else {
-                    continue;
-                };
-                let proj_path = PathBuf::from(proj_key);
-                collect_disabled_list(
-                    proj_obj.get("disabledMcpServers"),
+    if let Some(projects_val) = root.get("projects")
+        && let Some(projects_obj) = projects_val.as_object()
+    {
+        let mut proj_keys: Vec<&String> = projects_obj.keys().collect();
+        proj_keys.sort();
+        for proj_key in proj_keys {
+            let Some(proj_obj) = projects_obj.get(proj_key).and_then(Value::as_object) else {
+                continue;
+            };
+            let proj_path = PathBuf::from(proj_key);
+            collect_disabled_list(
+                proj_obj.get("disabledMcpServers"),
+                Some(&proj_path),
+                &mut out.disabled_servers,
+            );
+            collect_disabled_list(
+                proj_obj.get("disabledMcpjsonServers"),
+                Some(&proj_path),
+                &mut out.disabled_servers,
+            );
+            if let Some(proj_servers) = proj_obj.get("mcpServers") {
+                let proj_offset = textio::find_key_offset(&json_text, proj_key).unwrap_or(0);
+                parse_server_map(
+                    proj_servers,
+                    &json_text,
+                    proj_offset,
+                    config.client,
+                    Scope::Local,
                     Some(&proj_path),
-                    &mut out.disabled_servers,
-                );
-                collect_disabled_list(
-                    proj_obj.get("disabledMcpjsonServers"),
-                    Some(&proj_path),
-                    &mut out.disabled_servers,
-                );
-                if let Some(proj_servers) = proj_obj.get("mcpServers") {
-                    let proj_offset = textio::find_key_offset(&json_text, proj_key).unwrap_or(0);
-                    parse_server_map(
-                        proj_servers,
-                        &json_text,
-                        proj_offset,
-                        config.client,
-                        Scope::Local,
-                        Some(&proj_path),
-                        &config.path,
-                        &mut out.servers,
-                    )?;
-                }
+                    &config.path,
+                    &mut out.servers,
+                )?;
             }
         }
     }
@@ -358,7 +358,10 @@ fn parse_server_entry(
             env_var_names.insert(v);
         }
 
-        let transport_kind = match declared_type.as_deref().map(str::to_ascii_lowercase).as_deref()
+        let transport_kind = match declared_type
+            .as_deref()
+            .map(str::to_ascii_lowercase)
+            .as_deref()
         {
             Some("http" | "streamable-http") => RemoteTransportKind::Http,
             Some("sse") => RemoteTransportKind::Sse,
@@ -603,20 +606,20 @@ fn split_tool_list(s: &str) -> Vec<&str> {
             '(' => depth += 1,
             ')' => depth = depth.saturating_sub(1),
             ',' | ' ' | '\t' if depth == 0 => {
-                if let Some(slice) = s.get(start..idx) {
-                    if !slice.trim().is_empty() {
-                        parts.push(slice);
-                    }
+                if let Some(slice) = s.get(start..idx)
+                    && !slice.trim().is_empty()
+                {
+                    parts.push(slice);
                 }
                 start = idx + c.len_utf8();
             }
             _ => {}
         }
     }
-    if let Some(tail) = s.get(start..) {
-        if !tail.trim().is_empty() {
-            parts.push(tail);
-        }
+    if let Some(tail) = s.get(start..)
+        && !tail.trim().is_empty()
+    {
+        parts.push(tail);
     }
     parts
 }
@@ -636,10 +639,7 @@ fn unquote(s: &str) -> &str {
 #[must_use]
 pub fn command_basename(command: &str) -> String {
     let trimmed = unquote(command.trim());
-    let base = trimmed
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or(trimmed);
+    let base = trimmed.rsplit(['/', '\\']).next().unwrap_or(trimmed);
     sanitize::clean(base, MAX_NAME_CHARS)
 }
 
@@ -684,7 +684,7 @@ fn extract_packages(command: &str, args: &[String]) -> Vec<PackageRef> {
             }
             if let Some(tok) = pkg_token {
                 let (name, version) = split_npm_pkg(tok);
-                let unpinned = is_unpinned_version(version.as_deref(), has_yes || stem == "npx");
+                let unpinned = is_unpinned_version(version, has_yes || stem == "npx");
                 if !name.is_empty() {
                     out.push(PackageRef {
                         ecosystem: stem.to_owned(),
@@ -742,7 +742,7 @@ fn extract_packages(command: &str, args: &[String]) -> Vec<PackageRef> {
             }
             if let Some(tok) = pkg_token {
                 let (name, version) = split_python_pkg(tok);
-                let unpinned = is_unpinned_version(version.as_deref(), false);
+                let unpinned = is_unpinned_version(version, false);
                 if !name.is_empty() {
                     out.push(PackageRef {
                         ecosystem: stem.to_owned(),
@@ -870,9 +870,7 @@ fn detect_shell_wrapper(command: &str, args: &[String]) -> Option<String> {
 #[must_use]
 pub fn is_broad_fs_root(raw_arg: &str) -> bool {
     let candidate = if raw_arg.starts_with("--") {
-        raw_arg
-            .split_once('=')
-            .map_or("", |(_, val)| val)
+        raw_arg.split_once('=').map_or("", |(_, val)| val)
     } else {
         raw_arg
     };
@@ -886,7 +884,10 @@ pub fn is_broad_fs_root(raw_arg: &str) -> bool {
     // Root directory `/` or `\` or Windows drive root `C:\`
     if normalized == "/"
         || (normalized.len() <= 3
-            && normalized.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+            && normalized
+                .as_bytes()
+                .first()
+                .is_some_and(u8::is_ascii_alphabetic)
             && normalized.as_bytes().get(1) == Some(&b':')
             && normalized.get(2..).is_none_or(|r| r.is_empty() || r == "/"))
     {
@@ -897,7 +898,13 @@ pub fn is_broad_fs_root(raw_arg: &str) -> bool {
     let lower = trimmed.to_ascii_lowercase();
     if matches!(
         lower.as_str(),
-        "~" | "$home" | "${home}" | "%userprofile%" | "${userhome}" | "/home" | "/users" | "c:/users"
+        "~" | "$home"
+            | "${home}"
+            | "%userprofile%"
+            | "${userhome}"
+            | "/home"
+            | "/users"
+            | "c:/users"
     ) {
         return true;
     }

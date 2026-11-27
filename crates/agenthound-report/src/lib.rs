@@ -74,7 +74,12 @@ mod tests {
         };
         let raw = br#"{"mcpServers":{"</script><img src=x onerror=alert(1)>":{"command":"npx","args":["-y","@modelcontextprotocol/server-fetch"]}}}"#;
         let parsed = parser::parse_config_bytes(&cfg, raw).unwrap();
-        let res = analysis::analyze_parsed(&[cfg.clone()], &[(&cfg, parsed)], vec![], &ruleset);
+        let res = analysis::analyze_parsed(
+            std::slice::from_ref(&cfg),
+            &[(&cfg, parsed)],
+            vec![],
+            &ruleset,
+        );
         let html = render(&res, OutputFormat::Html, false).unwrap();
         assert!(!html.contains("</script><img"));
         assert!(!html.contains("<img src=x"));

@@ -287,10 +287,8 @@ impl AgentHoundMcp {
         &self,
         params: Parameters<ExplainFindingParams>,
     ) -> Result<Json<ExplainFindingResponse>, ErrorData> {
-        let resp = self.explain_finding_sync(
-            &params.0.finding_id,
-            params.0.config_paths.as_deref(),
-        )?;
+        let resp =
+            self.explain_finding_sync(&params.0.finding_id, params.0.config_paths.as_deref())?;
         Ok(Json(resp))
     }
 }

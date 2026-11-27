@@ -155,14 +155,13 @@ pub fn looks_like_token(word: &str) -> bool {
         return true;
     }
     for p in TOKEN_PREFIXES {
-        if let Some(rest) = lower.strip_prefix(p) {
-            if rest.len() >= 8
-                && rest
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || "-_.=+/".contains(c))
-            {
-                return true;
-            }
+        if let Some(rest) = lower.strip_prefix(p)
+            && rest.len() >= 8
+            && rest
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "-_.=+/".contains(c))
+        {
+            return true;
         }
     }
     if lower.starts_with("eyj") && w.matches('.').count() >= 2 && w.len() >= 30 {
@@ -261,10 +260,11 @@ pub fn referenced_env_names(value: &str) -> Vec<String> {
             if is_var_name(inner) {
                 out.push(inner.to_owned());
             }
-        } else if let Some(inner) = word.strip_prefix('$') {
-            if !inner.starts_with('{') && is_var_name(inner) {
-                out.push(inner.to_owned());
-            }
+        } else if let Some(inner) = word.strip_prefix('$')
+            && !inner.starts_with('{')
+            && is_var_name(inner)
+        {
+            out.push(inner.to_owned());
         }
     }
     out.sort();
@@ -341,10 +341,10 @@ impl ArgRedactor {
     }
 
     fn redact_word(&mut self, word: &str) -> (String, Option<RedactionReason>) {
-        if let Some(r) = self.redact_next.take() {
-            if !word.starts_with('-') {
-                return (REDACTED.to_owned(), Some(r));
-            }
+        if let Some(r) = self.redact_next.take()
+            && !word.starts_with('-')
+        {
+            return (REDACTED.to_owned(), Some(r));
         }
         if word.starts_with('-') && word.len() > 1 {
             let dashes = word.len() - word.trim_start_matches('-').len();

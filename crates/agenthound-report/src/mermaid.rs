@@ -23,7 +23,10 @@ pub fn render_mermaid(result: &ScanResult) -> String {
     // Group nodes by context_id in deterministic order.
     let mut by_ctx: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (idx, node) in result.graph.nodes.iter().enumerate() {
-        by_ctx.entry(node.context_id.as_str()).or_default().push(idx);
+        by_ctx
+            .entry(node.context_id.as_str())
+            .or_default()
+            .push(idx);
     }
 
     for (ctx_idx, (ctx_id, node_indices)) in by_ctx.iter().enumerate() {
@@ -46,11 +49,7 @@ pub fn render_mermaid(result: &ScanResult) -> String {
                     let _ = writeln!(out, "    {mid}([\"{label}\"]):::{cls}");
                 }
                 GraphNodeKind::Server | GraphNodeKind::Skill => {
-                    let caps: Vec<&str> = node
-                        .capabilities
-                        .iter()
-                        .map(|c| c.as_str())
-                        .collect();
+                    let caps: Vec<&str> = node.capabilities.iter().map(|c| c.as_str()).collect();
                     let cap_suffix = if caps.is_empty() {
                         "unclassified".to_owned()
                     } else {
@@ -68,10 +67,7 @@ pub fn render_mermaid(result: &ScanResult) -> String {
     }
 
     for edge in &result.graph.edges {
-        if let (Some(u), Some(v)) = (
-            id_map.get(edge.from.as_str()),
-            id_map.get(edge.to.as_str()),
-        ) {
+        if let (Some(u), Some(v)) = (id_map.get(edge.from.as_str()), id_map.get(edge.to.as_str())) {
             let _ = writeln!(out, "  {u} -->|\"{}\"| {v}", escape_mermaid(&edge.label));
         }
     }

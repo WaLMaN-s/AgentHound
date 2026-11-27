@@ -142,7 +142,8 @@ pub fn strip_jsonc(text: &str) -> String {
                 out.push(' ');
             }
             '}' | ']' => {
-                if let Some((idx, ',')) = out.char_indices().rev().find(|(_, ch)| !ch.is_whitespace())
+                if let Some((idx, ',')) =
+                    out.char_indices().rev().find(|(_, ch)| !ch.is_whitespace())
                 {
                     out.remove(idx);
                 }

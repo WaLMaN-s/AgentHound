@@ -158,9 +158,7 @@ fn resolve_contexts(parsed_entries: &[(&DiscoveredConfig, ParsedFile)]) -> Vec<A
                 &bucket.skills,
                 &bucket.disabled,
             );
-            if !ctx.servers.is_empty()
-                || !ctx.skills.is_empty()
-                || !ctx.disabled_servers.is_empty()
+            if !ctx.servers.is_empty() || !ctx.skills.is_empty() || !ctx.disabled_servers.is_empty()
             {
                 contexts.push(ctx);
             }
@@ -202,14 +200,11 @@ fn build_single_context(
     // - Cursor / VS Code: Project (2) > User (1).
     // - Claude Desktop / Explicit: User / Explicit.
 
-    let mut disabled_names: BTreeSet<String> = disabled_map
-        .get(&None)
-        .cloned()
-        .unwrap_or_default();
-    if let Some(proj) = project_root {
-        if let Some(proj_disabled) = disabled_map.get(&Some(proj.to_path_buf())) {
-            disabled_names.extend(proj_disabled.iter().cloned());
-        }
+    let mut disabled_names: BTreeSet<String> = disabled_map.get(&None).cloned().unwrap_or_default();
+    if let Some(proj) = project_root
+        && let Some(proj_disabled) = disabled_map.get(&Some(proj.to_path_buf()))
+    {
+        disabled_names.extend(proj_disabled.iter().cloned());
     }
 
     // Collect applicable servers for this (client, project_root) context.
@@ -220,7 +215,10 @@ fn build_single_context(
             Some(srv_proj) => project_root == Some(srv_proj),
         };
         if applies {
-            by_name.entry(srv.name.clone()).or_default().push(srv.clone());
+            by_name
+                .entry(srv.name.clone())
+                .or_default()
+                .push(srv.clone());
         }
     }
 
@@ -385,9 +383,10 @@ fn evaluate_attack_paths(ctx: &AgentContext, cg: &ContextGraph) -> Vec<Finding> 
     if !untrusted.is_empty() && !private.is_empty() && !comms.is_empty() {
         let verified = untrusted.iter().any(|u| {
             private.iter().any(|d| {
-                comms
-                    .iter()
-                    .any(|e| cg.reaches_via_context(&u.node_id, &e.node_id) && cg.reaches(&ctx.context_id, &d.node_id))
+                comms.iter().any(|e| {
+                    cg.reaches_via_context(&u.node_id, &e.node_id)
+                        && cg.reaches(&ctx.context_id, &d.node_id)
+                })
             })
         });
         if verified {
@@ -548,9 +547,9 @@ fn evaluate_attack_paths(ctx: &AgentContext, cg: &ContextGraph) -> Vec<Finding> 
     // AP003: private_data + external_comms (ONLY when no untrusted_input is present) => MEDIUM
     if untrusted.is_empty() && !private.is_empty() && !comms.is_empty() {
         let verified = private.iter().any(|d| {
-            comms
-                .iter()
-                .any(|e| cg.reaches(&ctx.context_id, &d.node_id) && cg.reaches(&ctx.context_id, &e.node_id))
+            comms.iter().any(|e| {
+                cg.reaches(&ctx.context_id, &d.node_id) && cg.reaches(&ctx.context_id, &e.node_id)
+            })
         });
         if verified {
             let mut involved: Vec<String> = vec![ctx.context_id.clone()];
@@ -768,9 +767,10 @@ fn evaluate_hygiene(ctx: &AgentContext) -> Vec<Finding> {
             url_redacted,
             ..
         } = &server.transport
+            && !*is_loopback
+            && matches!(scheme.as_str(), "http" | "ws")
         {
-            if !*is_loopback && matches!(scheme.as_str(), "http" | "ws") {
-                findings.push(Finding {
+            findings.push(Finding {
                     id: ids::finding_id(rule_ids::PLAINTEXT_REMOTE, &involved),
                     rule_id: rule_ids::PLAINTEXT_REMOTE.to_owned(),
                     category: FindingCategory::Hygiene,
@@ -801,7 +801,6 @@ fn evaluate_hygiene(ctx: &AgentContext) -> Vec<Finding> {
                         },
                     ],
                 });
-            }
         }
 
         // HYG003: credentials inline in args, URLs, env literals, or header literals
@@ -925,13 +924,13 @@ fn evaluate_hygiene(ctx: &AgentContext) -> Vec<Finding> {
                                 server.name
                             ),
                         },
-                        Mitigation {
-                            rank: 2,
-                            action: "Enable OS sandboxing".to_owned(),
-                            detail: "Use read-only mounts or sandboxed filesystem permissions where supported.".to_owned(),
-                        },
-                    ],
-                });
+                    Mitigation {
+                        rank: 2,
+                        action: "Enable OS sandboxing".to_owned(),
+                        detail: "Use read-only mounts or sandboxed filesystem permissions where supported.".to_owned(),
+                    },
+                ],
+            });
             }
         }
 

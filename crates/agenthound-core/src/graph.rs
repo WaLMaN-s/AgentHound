@@ -144,14 +144,14 @@ pub fn merge_graphs(context_graphs: &[ContextGraph], findings: &[Finding]) -> At
             }
         }
         for edge_idx in cg.graph.edge_indices() {
-            if let Some((u, v)) = cg.graph.edge_endpoints(edge_idx) {
-                if let (Some(un), Some(vn), Some(label)) = (
+            if let Some((u, v)) = cg.graph.edge_endpoints(edge_idx)
+                && let (Some(un), Some(vn), Some(label)) = (
                     cg.graph.node_weight(u),
                     cg.graph.node_weight(v),
                     cg.graph.edge_weight(edge_idx),
-                ) {
-                    edges_set.insert((un.id.clone(), vn.id.clone(), label.clone()));
-                }
+                )
+            {
+                edges_set.insert((un.id.clone(), vn.id.clone(), label.clone()));
             }
         }
     }

@@ -150,7 +150,11 @@ fn cmd_discover() -> anyhow::Result<ExitCode> {
     let existing: Vec<&DiscoveredConfig> = all.iter().filter(|c| c.exists).collect();
 
     let mut stdout = anstream::stdout().lock();
-    writeln!(stdout, "Discovered {} existing config file(s):", existing.len())?;
+    writeln!(
+        stdout,
+        "Discovered {} existing config file(s):",
+        existing.len()
+    )?;
     for cfg in &existing {
         writeln!(
             stdout,
@@ -202,14 +206,15 @@ fn cmd_scan(
     let result = analysis::analyze_configs(&configs, &ruleset);
 
     // In explicit --config mode, a failed parse is an operational error (exit 2).
-    if explicit_mode && !result.diagnostics.is_empty() {
-        if let Some(diag) = result.diagnostics.first() {
-            anyhow::bail!("{}: {}", diag.path.display(), diag.message);
-        }
+    if explicit_mode
+        && !result.diagnostics.is_empty()
+        && let Some(diag) = result.diagnostics.first()
+    {
+        anyhow::bail!("{}: {}", diag.path.display(), diag.message);
     }
 
-    let use_color = out.is_none()
-        && anstream::AutoStream::choice(&std::io::stdout()) != ColorChoice::Never;
+    let use_color =
+        out.is_none() && anstream::AutoStream::choice(&std::io::stdout()) != ColorChoice::Never;
 
     let rendered = agenthound_report::render(&result, format.into(), use_color)?;
 

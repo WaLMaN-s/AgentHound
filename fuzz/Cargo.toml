@@ -1,0 +1,33 @@
+[package]
+name = "agenthound-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+agenthound-core = { path = "../crates/agenthound-core" }
+
+[[bin]]
+name = "parse_mcp_json"
+path = "fuzz_targets/parse_mcp_json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parse_skill_md"
+path = "fuzz_targets/parse_skill_md.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "load_rules"
+path = "fuzz_targets/load_rules.rs"
+test = false
+doc = false
+bench = false

@@ -1,0 +1,31 @@
+---
+source: crates/agenthound/tests/snapshots.rs
+expression: text
+---
+
+    ___                    __  __  __                      __
+   /   | ____ ____  ____  / /_/ / / /___  __  ______  ____/ /
+  / /| |/ __ `/ _ \/ __ \/ __/ /_/ / __ \/ / / / __ \/ __  / 
+ / ___ / /_/ /  __/ / / / /_/ __  / /_/ / /_/ / / / / /_/ /  
+/_/  |_\__, /\___/_/ /_/\__/_/ /_/\____/\__,_/_/ /_/\__,_/   
+      /____/   [ AI AGENT ATTACK-PATH AUDITOR // OFFLINE ]   
+v0.1.0 | rules schema v1 | configs: 1 | contexts: 1
+
+=== SEVERITY SUMMARY ===
++------------+-------+
+| SEVERITY   | COUNT |
++------------+-------+
+| CRITICAL   |     0 |
+| HIGH       |     0 |
+| MEDIUM     |     0 |
+| LOW        |     0 |
+| INFO       |     0 |
++------------+-------+
+Total findings: 0
+
+=== AGENT CONTEXTS ===
+  * ctx:explicit:global (servers: 1, skills: 0, shadowed: 0, disabled: 0)
+      - [server] local-memory -> [private_data(medium)]
+
+=== FINDINGS ===
+  No findings.

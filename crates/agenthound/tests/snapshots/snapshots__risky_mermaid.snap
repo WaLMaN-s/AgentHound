@@ -1,0 +1,27 @@
+---
+source: crates/agenthound/tests/snapshots.rs
+expression: mermaid
+---
+flowchart LR
+  subgraph ctx0["ctx:explicit:global"]
+    n0(["explicit #40;global#41;"]):::critical
+    n1["local-files<br/>(private_data, fs_write)"]:::critical
+    n2["remote-crm<br/>(unclassified)"]:::high
+    n3["shell-runner<br/>(code_exec)"]:::critical
+    n4["team-slack<br/>(untrusted_input, external_comms)"]:::critical
+    n5["web-fetch<br/>(untrusted_input, external_comms)"]:::critical
+  end
+  n0 -->|"fs_write"| n1
+  n0 -->|"private_data"| n1
+  n0 -->|"code_exec"| n3
+  n0 -->|"external_comms"| n4
+  n0 -->|"external_comms"| n5
+  n2 -->|"unclassified"| n0
+  n4 -->|"untrusted_input"| n0
+  n5 -->|"untrusted_input"| n0
+  classDef critical fill:#7f1d1d,stroke:#ef4444,color:#fef2f2,stroke-width:2px
+  classDef high fill:#7c2d12,stroke:#f97316,color:#fff7ed,stroke-width:2px
+  classDef medium fill:#713f12,stroke:#eab308,color:#fefce8,stroke-width:2px
+  classDef low fill:#1e3a8a,stroke:#3b82f6,color:#eff6ff
+  classDef info fill:#164e63,stroke:#06b6d4,color:#ecfeff
+  classDef clean fill:#14532d,stroke:#22c55e,color:#f0fdf4

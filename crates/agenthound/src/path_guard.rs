@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 
 use agenthound_core::discovery;
-use agenthound_core::model::{ClientKind, ConfigKind, DiscoveredConfig, Scope};
+use agenthound_core::model::{ClientKind, DiscoveredConfig, Scope};
 use agenthound_core::parser;
 
 /// Enforces that MCP tools only read startup-discovered configs or explicitly
@@ -18,9 +18,16 @@ pub struct PathGuard {
 }
 
 /// Error returned when a requested path is outside the allowlist.
-#[derive(Debug, thiserror::Error)]
-#[error("access denied for path (outside allowed roots or invalid target)")]
+#[derive(Debug)]
 pub struct PathDenied;
+
+impl std::fmt::Display for PathDenied {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("access denied for path (outside allowed roots or invalid target)")
+    }
+}
+
+impl std::error::Error for PathDenied {}
 
 impl PathGuard {
     /// Build a [`PathGuard`] from the current working directory and startup
@@ -32,33 +39,33 @@ impl PathGuard {
         let mut seen_default_paths = BTreeSet::new();
 
         for cfg in discovery::discover_existing(cwd) {
-            if let Ok(canon) = std::fs::canonicalize(&cfg.path) {
-                if canon.is_file() {
-                    allowed_files.insert(canon.clone());
-                    if seen_default_paths.insert(canon.clone()) {
-                        let mut c = cfg;
-                        c.path = canon;
-                        default_configs.push(c);
-                    }
+            if let Ok(canon) = std::fs::canonicalize(&cfg.path)
+                && canon.is_file()
+            {
+                allowed_files.insert(canon.clone());
+                if seen_default_paths.insert(canon.clone()) {
+                    let mut c = cfg;
+                    c.path = canon;
+                    default_configs.push(c);
                 }
             }
         }
 
         for raw in allow_paths {
-            let canon = std::fs::canonicalize(raw).map_err(|e| {
-                anyhow::anyhow!("invalid --allow-path {}: {e}", raw.display())
-            })?;
+            let canon = std::fs::canonicalize(raw)
+                .map_err(|e| anyhow::anyhow!("invalid --allow-path {}: {e}", raw.display()))?;
             if canon.is_dir() {
                 allowed_dirs.insert(canon.clone());
                 for cfg in discovery::discover_existing(Some(&canon)) {
-                    if let Ok(c_canon) = std::fs::canonicalize(&cfg.path) {
-                        if c_canon.starts_with(&canon) && c_canon.is_file() {
-                            allowed_files.insert(c_canon.clone());
-                            if seen_default_paths.insert(c_canon.clone()) {
-                                let mut c = cfg;
-                                c.path = c_canon;
-                                default_configs.push(c);
-                            }
+                    if let Ok(c_canon) = std::fs::canonicalize(&cfg.path)
+                        && c_canon.starts_with(&canon)
+                        && c_canon.is_file()
+                    {
+                        allowed_files.insert(c_canon.clone());
+                        if seen_default_paths.insert(c_canon.clone()) {
+                            let mut c = cfg;
+                            c.path = c_canon;
+                            default_configs.push(c);
                         }
                     }
                 }

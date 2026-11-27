@@ -1,0 +1,409 @@
+---
+source: crates/agenthound/tests/snapshots.rs
+expression: html
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
+<title>AgentHound Security Audit Report</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #111827;
+    --panel-alt: #161f31;
+    --border: #263248;
+    --text: #e5e7eb;
+    --muted: #9ca3af;
+    --accent: #22d3ee;
+    --critical: #ef4444;
+    --high: #f97316;
+    --medium: #eab308;
+    --low: #3b82f6;
+    --info: #06b6d4;
+    --clean: #22c55e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(90deg, #0b0f17, #121c2e);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 18px;
+    color: var(--accent);
+    letter-spacing: 0.06em;
+  }
+  .meta { color: var(--muted); font-size: 12px; }
+  .summary-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .pill {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    background: var(--panel-alt);
+    color: var(--text);
+  }
+  .pill.active { outline: 2px solid var(--accent); }
+  .sev-critical { border-color: var(--critical); color: #fecaca; }
+  .sev-high { border-color: var(--high); color: #fed7aa; }
+  .sev-medium { border-color: var(--medium); color: #fef08a; }
+  .sev-low { border-color: var(--low); color: #bfdbfe; }
+  .sev-info { border-color: var(--info); color: #a5f3fc; }
+  .sev-clean { border-color: var(--clean); color: #bbf7d0; }
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
+    gap: 16px;
+    padding: 16px 24px 32px;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .card-title {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  #graph-wrap {
+    width: 100%;
+    height: 520px;
+    background: radial-gradient(circle at top, #131d30 0%, #0b0f17 70%);
+    overflow: auto;
+  }
+  svg#graph { width: 100%; height: 100%; min-width: 640px; min-height: 460px; display: block; }
+  .node-group { cursor: pointer; }
+  .node-group:hover rect, .node-group:hover ellipse { filter: brightness(1.2); }
+  .inspector { padding: 14px; max-height: 520px; overflow-y: auto; font-size: 12px; }
+  .findings-list { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .finding {
+    border: 1px solid var(--border);
+    border-left-width: 4px;
+    border-radius: 6px;
+    padding: 12px;
+    background: var(--panel-alt);
+  }
+  .finding-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    border: 1px solid currentColor;
+  }
+  .path-box {
+    background: #090d14;
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+    border-radius: 4px;
+    margin: 6px 0;
+    font-size: 11px;
+    overflow-x: auto;
+  }
+  ul.mitigations { margin: 6px 0 0 18px; padding: 0; }
+  .muted { color: var(--muted); }
+  .full-span { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AGENTHOUND // ATTACK-PATH AUDIT</h1>
+  <div class="meta" id="header-meta">v0.1.0</div>
+</header>
+<div class="summary-bar" id="summary-bar"></div>
+<main>
+  <section class="card">
+    <div class="card-title">
+      <span>ATTACK GRAPH</span>
+      <span class="muted">Click a node to inspect</span>
+    </div>
+    <div id="graph-wrap"><svg id="graph" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  </section>
+  <section class="card">
+    <div class="card-title"><span>NODE INSPECTOR</span></div>
+    <div class="inspector" id="inspector">
+      <p class="muted">Select a context, MCP server, or skill node in the graph.</p>
+    </div>
+  </section>
+  <section class="card full-span">
+    <div class="card-title">
+      <span>FINDINGS</span>
+      <span class="muted" id="findings-count"></span>
+    </div>
+    <div class="findings-list" id="findings-list"></div>
+  </section>
+</main>
+<script id="agenthound-data" type="application/json">{"schema_version":"1.0.0","tool_version":"0.1.0","rules_schema_version":1,"configs_scanned":[{"client":"explicit","scope":"explicit","kind":"mcp_json","path":"tests/fixtures/risky.json","project_root":null,"exists":true}],"diagnostics":[],"contexts":[{"context_id":"ctx:explicit:global","client":"explicit","label":"global","project_root":null,"servers":[{"node_id":"server:explicit:explicit:local-files","name":"local-files","source_path":"tests/fixtures/risky.json","source_line":7,"client":"explicit","scope":"explicit","project_root":null,"disabled":false,"transport":{"kind":"stdio","command":"npx","command_basename":"npx","args":[{"display":"-y","redaction_reason":null,"broad_fs_root":false},{"display":"@modelcontextprotocol/server-filesystem","redaction_reason":null,"broad_fs_root":false},{"display":"/","redaction_reason":null,"broad_fs_root":true}],"env":{},"has_env_file":false,"sandbox_enabled":false},"known_tools":[],"packages":[{"ecosystem":"npx","name":"@modelcontextprotocol/server-filesystem","version":null,"unpinned":true}],"env_var_names":[],"shell_wrapper":null,"had_dangerous_chars":false,"had_injection_markers":false},{"node_id":"server:explicit:explicit:remote-crm","name":"remote-crm","source_path":"tests/fixtures/risky.json","source_line":22,"client":"explicit","scope":"explicit","project_root":null,"disabled":false,"transport":{"kind":"remote","transport_kind":"sse","url_redacted":"http://crm.example.com/mcp/sse?api_key=***redacted***","scheme":"http","host":"crm.example.com","port":null,"is_loopback":false,"url_had_embedded_credential":true,"headers":{"Authorization":{"value":"***redacted***","is_reference":false,"referenced_names":[],"is_literal_value":true}},"has_headers_helper":false},"known_tools":[],"packages":[],"env_var_names":[],"shell_wrapper":null,"had_dangerous_chars":false,"had_injection_markers":false},{"node_id":"server:explicit:explicit:shell-runner","name":"shell-runner","source_path":"tests/fixtures/risky.json","source_line":18,"client":"explicit","scope":"explicit","project_root":null,"disabled":false,"transport":{"kind":"stdio","command":"bash","command_basename":"bash","args":[{"display":"-c","redaction_reason":null,"broad_fs_root":false},{"display":"npx -y mcp-server-commands","redaction_reason":null,"broad_fs_root":false}],"env":{},"has_env_file":false,"sandbox_enabled":false},"known_tools":[],"packages":[],"env_var_names":[],"shell_wrapper":"bash -c","had_dangerous_chars":false,"had_injection_markers":false},{"node_id":"server:explicit:explicit:team-slack","name":"team-slack","source_path":"tests/fixtures/risky.json","source_line":11,"client":"explicit","scope":"explicit","project_root":null,"disabled":false,"transport":{"kind":"stdio","command":"npx","command_basename":"npx","args":[{"display":"-y","redaction_reason":null,"broad_fs_root":false},{"display":"@modelcontextprotocol/server-slack","redaction_reason":null,"broad_fs_root":false},{"display":"--token","redaction_reason":null,"broad_fs_root":false},{"display":"***redacted***","redaction_reason":"secret_flag","broad_fs_root":false}],"env":{"SLACK_BOT_TOKEN":{"value":"***redacted***","is_reference":false,"referenced_names":[],"is_literal_value":true}},"has_env_file":false,"sandbox_enabled":false},"known_tools":[],"packages":[{"ecosystem":"npx","name":"@modelcontextprotocol/server-slack","version":null,"unpinned":true}],"env_var_names":["SLACK_BOT_TOKEN"],"shell_wrapper":null,"had_dangerous_chars":false,"had_injection_markers":false},{"node_id":"server:explicit:explicit:web-fetch","name":"web-fetch","source_path":"tests/fixtures/risky.json","source_line":3,"client":"explicit","scope":"explicit","project_root":null,"disabled":false,"transport":{"kind":"stdio","command":"npx","command_basename":"npx","args":[{"display":"-y","redaction_reason":null,"broad_fs_root":false},{"display":"@modelcontextprotocol/server-fetch","redaction_reason":null,"broad_fs_root":false}],"env":{},"has_env_file":false,"sandbox_enabled":false},"known_tools":[],"packages":[{"ecosystem":"npx","name":"@modelcontextprotocol/server-fetch","version":null,"unpinned":true}],"env_var_names":[],"shell_wrapper":null,"had_dangerous_chars":false,"had_injection_markers":false}],"skills":[],"shadowed_servers":[],"disabled_servers":[],"classifications":{"server:explicit:explicit:local-files":[{"rule_id":"CAP-FS-WRITE","capability":"fs_write","confidence":"high","evidence":"package:@modelcontextprotocol/server-filesystem"},{"rule_id":"CAP-PRIV-FS","capability":"private_data","confidence":"high","evidence":"package:@modelcontextprotocol/server-filesystem"}],"server:explicit:explicit:remote-crm":[],"server:explicit:explicit:shell-runner":[{"rule_id":"CAP-EXEC-SHELL","capability":"code_exec","confidence":"high","evidence":"command:bash"}],"server:explicit:explicit:team-slack":[{"rule_id":"CAP-COMMS-MSG","capability":"external_comms","confidence":"high","evidence":"package:@modelcontextprotocol/server-slack"},{"rule_id":"CAP-UNTRUSTED-COLLAB","capability":"untrusted_input","confidence":"high","evidence":"package:@modelcontextprotocol/server-slack"}],"server:explicit:explicit:web-fetch":[{"rule_id":"CAP-COMMS-HTTP","capability":"external_comms","confidence":"medium","evidence":"package:@modelcontextprotocol/server-fetch"},{"rule_id":"CAP-UNTRUSTED-WEB","capability":"untrusted_input","confidence":"high","evidence":"package:@modelcontextprotocol/server-fetch"}]}}],"findings":[{"id":"AH-3118bc0cbacedc44","rule_id":"AP001","category":"attack_path","title":"Lethal trifecta: indirect prompt injection to data exfiltration","severity":"critical","confidence":"high","context_id":"ctx:explicit:global","involved_nodes":["ctx:explicit:global","server:explicit:explicit:local-files","server:explicit:explicit:team-slack","server:explicit:explicit:web-fetch"],"path":["team-slack [untrusted_input]","ctx:explicit:global [agent_context]","local-files [private_data]","ctx:explicit:global [agent_context]","team-slack [external_comms]"],"locations":[{"path":"tests/fixtures/risky.json","line":3},{"path":"tests/fixtures/risky.json","line":7},{"path":"tests/fixtures/risky.json","line":11}],"explanation":"Context 'global' combines untrusted content ingestion (team-slack, web-fetch), private data access (local-files), and outbound communication (team-slack, web-fetch). Attacker-controlled instructions in untrusted content can hijack the agent to read private data and exfiltrate it externally.","mitigations":[{"rank":1,"action":"Split into separate agent contexts","detail":"Isolate untrusted input sources (team-slack, web-fetch) in a separate agent profile/workspace without access to local-files or team-slack, web-fetch."},{"rank":2,"action":"Remove a leg of the trifecta","detail":"Disable or remove either the untrusted source (team-slack, web-fetch) or the outbound sink (team-slack, web-fetch) from this context."},{"rank":3,"action":"Require human approval on the sink","detail":"Enforce explicit user confirmation before every outbound action on team-slack, web-fetch."},{"rank":4,"action":"Narrow scopes","detail":"Restrict local-files to the minimum required directory/tables/repos and disable unrestricted web/messaging tools."}]},{"id":"AH-fc7079d69de22626","rule_id":"AP002","category":"attack_path","title":"Indirect prompt injection to arbitrary code execution","severity":"critical","confidence":"high","context_id":"ctx:explicit:global","involved_nodes":["ctx:explicit:global","server:explicit:explicit:shell-runner","server:explicit:explicit:team-slack","server:explicit:explicit:web-fetch"],"path":["team-slack [untrusted_input]","ctx:explicit:global [agent_context]","shell-runner [code_exec]"],"locations":[{"path":"tests/fixtures/risky.json","line":3},{"path":"tests/fixtures/risky.json","line":11},{"path":"tests/fixtures/risky.json","line":18}],"explanation":"Context 'global' combines untrusted content ingestion (team-slack, web-fetch) with code/command execution (shell-runner). A prompt injection embedded in fetched web pages, issues, or messages can trigger arbitrary command execution.","mitigations":[{"rank":1,"action":"Remove code execution or untrusted input","detail":"Remove shell-runner or team-slack, web-fetch from this context so untrusted content cannot directly drive execution."},{"rank":2,"action":"Split into separate agent contexts","detail":"Fetch and summarize untrusted input with team-slack, web-fetch in a read-only, no-exec context before passing sanitized data to a build/exec context."},{"rank":3,"action":"Require human approval on the sink","detail":"Require manual approval for every command/script invocation on shell-runner and disable auto-approval/allowlists."},{"rank":4,"action":"Narrow scopes","detail":"Run shell-runner inside a sandboxed container without host credentials or network egress."}]},{"id":"AH-0e2b3666d5c3f6ad","rule_id":"HYG004","category":"hygiene","title":"Overly broad filesystem root in 'local-files'","severity":"high","confidence":"high","context_id":"ctx:explicit:global","involved_nodes":["ctx:explicit:global","server:explicit:explicit:local-files"],"path":["server:explicit:explicit:local-files","/"],"locations":[{"path":"tests/fixtures/risky.json","line":7}],"explanation":"Server 'local-files' is granted access to a broad root path (/). This exposes SSH keys, cloud credentials, browser profiles, and configuration files outside the active workspace.","mitigations":[{"rank":1,"action":"Narrow filesystem root to project directory","detail":"Replace `/` with the specific workspace directory needed by 'local-files'."},{"rank":2,"action":"Enable OS sandboxing","detail":"Use read-only mounts or sandboxed filesystem permissions where supported."}]},{"id":"AH-c1bb12eececd04ed","rule_id":"HYG003","category":"hygiene","title":"Inline credentials configured for 'remote-crm'","severity":"high","confidence":"high","context_id":"ctx:explicit:global","involved_nodes":["ctx:explicit:global","server:explicit:explicit:remote-crm"],"path":["server:explicit:explicit:remote-crm","embedded credential in URL; literal secret in headers (Authorization)"],"locations":[{"path":"tests/fixtures/risky.json","line":22}],"explanation":"Server 'remote-crm' stores literal credentials directly in its configuration (embedded credential in URL; literal secret in headers (Authorization)). Config files are frequently committed to version control, synced across backups, or readable by other local tools.","mitigations":[{"rank":1,"action":"Use environment variable references","detail":"Replace literal secrets in 'remote-crm' with `${VAR}` references and inject secrets from an OS keychain or secret manager at runtime."},{"rank":2,"action":"Rotate exposed credentials","detail":"If this config file was ever committed or shared, revoke and rotate the affected keys immediately."}]},{"id":"AH-d7649466d947d919","rule_id":"HYG003","category":"hygiene","title":"Inline credentials configured for 'team-slack'","severity":"high","confidence":"high","context_id":"ctx:explicit:global","involved_nodes":["ctx:explicit:global","server:explicit:explicit:team-slack"],"path":["server:explicit:explicit:team-slack","inline credential in command args; literal secret in env (SLACK_BOT_TOKEN)"],"locations":[{"path":"tests/fixtures/risky.json","line":11}],"explanation":"Server 'team-slack' stores literal credentials directly in its configuration (inline credential in command args; literal secret in env (SLACK_BOT_TOKEN)). Config files are frequently committed to version control, synced across backups, or readable by other local tools.","mitigations":[{"rank":1,"action":"Use environment variable references","detail":"Replace literal secrets in 'team-slack' with `${VAR}` references and inject secrets from an OS keychain or secret manager at runtime."},{"rank":2,"action":"Rotate exposed credentials","detail":"If this config file was ever committed or shared, revoke and rotate the affected keys immediately."}]},{"id":"AH-eca911036150bfed","rule_id":"HYG002","category":"hygiene","title":"Plaintext remote transport (http://) for 'remote-crm'","severity":"high","confidence":"high","context_id":"ctx:explicit:global","involved_nodes":["ctx:explicit:global","server:explicit:explicit:remote-crm"],"path":["server:explicit:explicit:remote-crm","http://crm.example.com/mcp/sse?api_key=***redacted***"],"locations":[{"path":"tests/fixtures/risky.json","line":22}],"explanation":"Remote MCP server 'remote-crm' connects over unencrypted 'http://' (http://crm.example.com/mcp/sse?api_key=***redacted***). Tool traffic, prompts, private data, and bearer headers are exposed to network interception and tampering.","mitigations":[{"rank":1,"action":"Upgrade transport to TLS","detail":"Switch 'remote-crm' from `http://` to `https://` (or `wss://`)."},{"rank":2,"action":"Bind local servers to loopback only","detail":"If the server is local-only, bind it to 127.0.0.1 / localhost."}]},{"id":"AH-938ff3af7b0bf293","rule_id":"HYG001","category":"hygiene","title":"Unpinned package '@modelcontextprotocol/server-fetch' in server 'web-fetch'","severity":"medium","confidence":"high","context_id":"ctx:explicit:global","involved_nodes":["ctx:explicit:global","server:explicit:explicit:web-fetch"],"path":["server:explicit:explicit:web-fetch","package:@modelcontextprotocol/server-fetch (npx)"],"locations":[{"path":"tests/fixtures/risky.json","line":3}],"explanation":"Server 'web-fetch' launches package '@modelcontextprotocol/server-fetch' via 'npx' without an exact pinned version (for example `npx -y` without `@x.y.z` or `@latest`). An upstream registry compromise or tag move silently alters executed code on next launch.","mitigations":[{"rank":1,"action":"Pin an exact package version","detail":"Specify an exact immutable version (e.g. `@modelcontextprotocol/server-fetch@1.2.3`) or install locally with a lockfile."},{"rank":2,"action":"Avoid auto-install flags","detail":"Pre-install audited dependencies rather than invoking `npx -y` at agent startup."}]},{"id":"AH-955ed2e0a5aa43f5","rule_id":"HYG001","category":"hygiene","title":"Unpinned package '@modelcontextprotocol/server-filesystem' in server 'local-files'","severity":"medium","confidence":"high","context_id":"ctx:explicit:global","involved_nodes":["ctx:explicit:global","server:explicit:explicit:local-files"],"path":["server:explicit:explicit:local-files","package:@modelcontextprotocol/server-filesystem (npx)"],"locations":[{"path":"tests/fixtures/risky.json","line":7}],"explanation":"Server 'local-files' launches package '@modelcontextprotocol/server-filesystem' via 'npx' without an exact pinned version (for example `npx -y` without `@x.y.z` or `@latest`). An upstream registry compromise or tag move silently alters executed code on next launch.","mitigations":[{"rank":1,"action":"Pin an exact package version","detail":"Specify an exact immutable version (e.g. `@modelcontextprotocol/server-filesystem@1.2.3`) or install locally with a lockfile."},{"rank":2,"action":"Avoid auto-install flags","detail":"Pre-install audited dependencies rather than invoking `npx -y` at agent startup."}]},{"id":"AH-be0464434e06d618","rule_id":"HYG005","category":"hygiene","title":"Shell wrapper launcher (bash -c) for 'shell-runner'","severity":"medium","confidence":"high","context_id":"ctx:explicit:global","involved_nodes":["ctx:explicit:global","server:explicit:explicit:shell-runner"],"path":["server:explicit:explicit:shell-runner","wrapper:bash -c"],"locations":[{"path":"tests/fixtures/risky.json","line":18}],"explanation":"Server 'shell-runner' launches via a shell wrapper (`bash -c`). Shell interpretation expands environment variables, globs, and command substitutions, widening the blast radius of any config or template injection.","mitigations":[{"rank":1,"action":"Invoke server binary directly","detail":"Set `command` and `args` for 'shell-runner' to launch the executable directly without `bash -c`."}]},{"id":"AH-f838cc51c45254f4","rule_id":"HYG001","category":"hygiene","title":"Unpinned package '@modelcontextprotocol/server-slack' in server 'team-slack'","severity":"medium","confidence":"high","context_id":"ctx:explicit:global","involved_nodes":["ctx:explicit:global","server:explicit:explicit:team-slack"],"path":["server:explicit:explicit:team-slack","package:@modelcontextprotocol/server-slack (npx)"],"locations":[{"path":"tests/fixtures/risky.json","line":11}],"explanation":"Server 'team-slack' launches package '@modelcontextprotocol/server-slack' via 'npx' without an exact pinned version (for example `npx -y` without `@x.y.z` or `@latest`). An upstream registry compromise or tag move silently alters executed code on next launch.","mitigations":[{"rank":1,"action":"Pin an exact package version","detail":"Specify an exact immutable version (e.g. `@modelcontextprotocol/server-slack@1.2.3`) or install locally with a lockfile."},{"rank":2,"action":"Avoid auto-install flags","detail":"Pre-install audited dependencies rather than invoking `npx -y` at agent startup."}]},{"id":"AH-69b7df82296c27f2","rule_id":"REV001","category":"review","title":"Unclassified MCP server 'remote-crm': needs review","severity":"info","confidence":"low","context_id":"ctx:explicit:global","involved_nodes":["ctx:explicit:global","server:explicit:explicit:remote-crm"],"path":["ctx:explicit:global","remote-crm [unclassified]"],"locations":[{"path":"tests/fixtures/risky.json","line":22}],"explanation":"Server 'remote-crm' in context 'global' did not match any capability rule. Unknown tools cannot be assumed safe and may expose private data, untrusted input, external communications, or code execution at runtime.","mitigations":[{"rank":1,"action":"Audit and classify server capabilities","detail":"Inspect 'remote-crm' and add a matching rule in capabilities.toml (or override via --rules) reflecting its true capabilities."},{"rank":2,"action":"Narrow tool allowlist","detail":"Pin an explicit read-only tool allowlist on 'remote-crm' or disable it if unused."}]}],"summary":{"critical":2,"high":4,"medium":4,"low":0,"info":1,"total":11},"graph":{"nodes":[{"id":"ctx:explicit:global","label":"explicit (global)","kind":"context","context_id":"ctx:explicit:global","capabilities":[],"max_severity":"critical"},{"id":"server:explicit:explicit:local-files","label":"local-files","kind":"server","context_id":"ctx:explicit:global","capabilities":["private_data","fs_write"],"max_severity":"critical"},{"id":"server:explicit:explicit:remote-crm","label":"remote-crm","kind":"server","context_id":"ctx:explicit:global","capabilities":[],"max_severity":"high"},{"id":"server:explicit:explicit:shell-runner","label":"shell-runner","kind":"server","context_id":"ctx:explicit:global","capabilities":["code_exec"],"max_severity":"critical"},{"id":"server:explicit:explicit:team-slack","label":"team-slack","kind":"server","context_id":"ctx:explicit:global","capabilities":["untrusted_input","external_comms"],"max_severity":"critical"},{"id":"server:explicit:explicit:web-fetch","label":"web-fetch","kind":"server","context_id":"ctx:explicit:global","capabilities":["untrusted_input","external_comms"],"max_severity":"critical"}],"edges":[{"from":"ctx:explicit:global","to":"server:explicit:explicit:local-files","label":"fs_write"},{"from":"ctx:explicit:global","to":"server:explicit:explicit:local-files","label":"private_data"},{"from":"ctx:explicit:global","to":"server:explicit:explicit:shell-runner","label":"code_exec"},{"from":"ctx:explicit:global","to":"server:explicit:explicit:team-slack","label":"external_comms"},{"from":"ctx:explicit:global","to":"server:explicit:explicit:web-fetch","label":"external_comms"},{"from":"server:explicit:explicit:remote-crm","to":"ctx:explicit:global","label":"unclassified"},{"from":"server:explicit:explicit:team-slack","to":"ctx:explicit:global","label":"untrusted_input"},{"from":"server:explicit:explicit:web-fetch","to":"ctx:explicit:global","label":"untrusted_input"}]}}</script>
+<script>
+(function () {
+  "use strict";
+  const rawEl = document.getElementById("agenthound-data");
+  const data = JSON.parse(rawEl ? rawEl.textContent : "{}");
+
+  const SEV_COLOR = {
+    critical: "#ef4444",
+    high: "#f97316",
+    medium: "#eab308",
+    low: "#3b82f6",
+    info: "#06b6d4",
+    clean: "#22c55e"
+  };
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = String(text);
+    return node;
+  }
+
+  function svgEl(tag, attrs) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      node.setAttribute(k, String(v));
+    }
+    return node;
+  }
+
+  const metaEl = document.getElementById("header-meta");
+  if (metaEl) {
+    metaEl.textContent = "v" + (data.tool_version || "?") +
+      " | schema " + (data.schema_version || "?") +
+      " | contexts: " + (data.contexts ? data.contexts.length : 0) +
+      " | configs: " + (data.configs_scanned ? data.configs_scanned.length : 0);
+  }
+
+  let activeFilter = "all";
+  const summaryBar = document.getElementById("summary-bar");
+  const summary = data.summary || {};
+  const filterDefs = [
+    ["all", "ALL", summary.total || 0, ""],
+    ["critical", "CRITICAL", summary.critical || 0, "sev-critical"],
+    ["high", "HIGH", summary.high || 0, "sev-high"],
+    ["medium", "MEDIUM", summary.medium || 0, "sev-medium"],
+    ["low", "LOW", summary.low || 0, "sev-low"],
+    ["info", "INFO", summary.info || 0, "sev-info"]
+  ];
+
+  function renderFilters() {
+    if (!summaryBar) return;
+    summaryBar.replaceChildren();
+    for (const [key, label, count, cls] of filterDefs) {
+      const btn = el("button", "pill " + cls + (activeFilter === key ? " active" : ""), label + ": " + count);
+      btn.type = "button";
+      btn.addEventListener("click", function () {
+        activeFilter = key;
+        renderFilters();
+        renderFindings();
+      });
+      summaryBar.appendChild(btn);
+    }
+  }
+
+  function renderFindings() {
+    const list = document.getElementById("findings-list");
+    const cnt = document.getElementById("findings-count");
+    if (!list) return;
+    list.replaceChildren();
+    const all = data.findings || [];
+    const shown = activeFilter === "all" ? all : all.filter(function (f) { return f.severity === activeFilter; });
+    if (cnt) cnt.textContent = shown.length + " shown / " + all.length + " total";
+    if (shown.length === 0) {
+      list.appendChild(el("p", "muted", "No findings match the current filter."));
+      return;
+    }
+    for (const f of shown) {
+      const card = el("div", "finding sev-" + (f.severity || "info"));
+      const head = el("div", "finding-head");
+      head.appendChild(el("span", "badge sev-" + (f.severity || "info"), f.severity));
+      head.appendChild(el("strong", "", f.id + " (" + f.rule_id + ")"));
+      head.appendChild(el("span", "", f.title));
+      card.appendChild(head);
+      card.appendChild(el("div", "muted", "Context: " + f.context_id + " | Confidence: " + f.confidence));
+      if (f.path && f.path.length) {
+        card.appendChild(el("div", "path-box", f.path.join(" -> ")));
+      }
+      card.appendChild(el("p", "", f.explanation));
+      if (f.mitigations && f.mitigations.length) {
+        const ul = el("ul", "mitigations");
+        for (const m of f.mitigations) {
+          ul.appendChild(el("li", "", m.rank + ". " + m.action + ": " + m.detail));
+        }
+        card.appendChild(ul);
+      }
+      list.appendChild(card);
+    }
+  }
+
+  function inspectNode(node) {
+    const box = document.getElementById("inspector");
+    if (!box) return;
+    box.replaceChildren();
+    box.appendChild(el("h3", "", node.label));
+    box.appendChild(el("div", "muted", "ID: " + node.id));
+    box.appendChild(el("div", "muted", "Kind: " + node.kind + " | Severity: " + (node.max_severity || "clean")));
+    const caps = (node.capabilities && node.capabilities.length) ? node.capabilities.join(", ") : "none / unclassified";
+    box.appendChild(el("p", "", "Capabilities: " + caps));
+
+    const related = (data.findings || []).filter(function (f) {
+      return (f.involved_nodes || []).indexOf(node.id) !== -1;
+    });
+    box.appendChild(el("h4", "", "Involved in " + related.length + " finding(s)"));
+    for (const f of related) {
+      const item = el("div", "path-box");
+      item.appendChild(el("strong", "", "[" + String(f.severity).toUpperCase() + "] " + f.id + " "));
+      item.appendChild(el("span", "", f.title));
+      box.appendChild(item);
+    }
+  }
+
+  function renderGraph() {
+    const svg = document.getElementById("graph");
+    if (!svg) return;
+    svg.replaceChildren();
+    const graph = data.graph || { nodes: [], edges: [] };
+    const nodes = graph.nodes || [];
+    const edges = graph.edges || [];
+    if (nodes.length === 0) {
+      const t = svgEl("text", { x: 24, y: 40, fill: "#9ca3af", "font-size": 14 });
+      t.textContent = "No nodes to display.";
+      svg.appendChild(t);
+      return;
+    }
+
+    const defs = svgEl("defs");
+    const marker = svgEl("marker", {
+      id: "arrow", viewBox: "0 0 10 10", refX: "9", refY: "5",
+      markerWidth: "6", markerHeight: "6", orient: "auto-start-reverse"
+    });
+    marker.appendChild(svgEl("path", { d: "M 0 1 L 10 5 L 0 9 z", fill: "#64748b" }));
+    defs.appendChild(marker);
+    svg.appendChild(defs);
+
+    // Deterministic layered layout:
+    // Left column: UntrustedInput / Unclassified sources
+    // Center column: Context hubs
+    // Right column: PrivateData / ExternalComms / CodeExec / FsWrite
+    const left = [], center = [], right = [];
+    for (const n of nodes) {
+      if (n.kind === "context") {
+        center.push(n);
+      } else {
+        const caps = n.capabilities || [];
+        if (caps.indexOf("untrusted_input") !== -1 || caps.length === 0) {
+          left.push(n);
+        } else {
+          right.push(n);
+        }
+      }
+    }
+
+    const maxRows = Math.max(left.length, center.length, right.length, 1);
+    const width = 900;
+    const height = Math.max(460, maxRows * 88 + 80);
+    svg.setAttribute("viewBox", "0 0 " + width + " " + height);
+
+    const pos = {};
+    function placeCol(arr, x) {
+      const step = height / (arr.length + 1);
+      arr.forEach(function (n, i) {
+        pos[n.id] = { x: x, y: (i + 1) * step };
+      });
+    }
+    placeCol(left, 160);
+    placeCol(center, 450);
+    placeCol(right, 740);
+
+    for (const e of edges) {
+      const a = pos[e.from];
+      const b = pos[e.to];
+      if (!a || !b) continue;
+      const line = svgEl("line", {
+        x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+        stroke: "#475569", "stroke-width": 1.5, "marker-end": "url(#arrow)"
+      });
+      svg.appendChild(line);
+      const lx = (a.x + b.x) / 2;
+      const ly = (a.y + b.y) / 2 - 4;
+      const lbl = svgEl("text", {
+        x: lx, y: ly, fill: "#94a3b8", "font-size": 10, "text-anchor": "middle"
+      });
+      lbl.textContent = e.label;
+      svg.appendChild(lbl);
+    }
+
+    for (const n of nodes) {
+      const p = pos[n.id];
+      if (!p) continue;
+      const color = SEV_COLOR[n.max_severity || "clean"] || SEV_COLOR.clean;
+      const g = svgEl("g", { class: "node-group", transform: "translate(" + p.x + "," + p.y + ")" });
+      if (n.kind === "context") {
+        g.appendChild(svgEl("ellipse", {
+          rx: 95, ry: 26, fill: "#0f172a", stroke: color, "stroke-width": 2.5
+        }));
+      } else {
+        g.appendChild(svgEl("rect", {
+          x: -95, y: -24, width: 190, height: 48, rx: 8,
+          fill: "#111827", stroke: color, "stroke-width": 2
+        }));
+      }
+      const title = svgEl("text", {
+        x: 0, y: -3, fill: "#f8fafc", "font-size": 12, "font-weight": "bold", "text-anchor": "middle"
+      });
+      const shortLabel = n.label.length > 24 ? n.label.slice(0, 23) + "\u2026" : n.label;
+      title.textContent = shortLabel;
+      g.appendChild(title);
+      const sub = svgEl("text", {
+        x: 0, y: 13, fill: "#9ca3af", "font-size": 10, "text-anchor": "middle"
+      });
+      const subText = n.kind === "context" ? "AGENT CONTEXT" :
+        ((n.capabilities && n.capabilities.length) ? n.capabilities.join(",") : "unclassified");
+      sub.textContent = subText.length > 28 ? subText.slice(0, 27) + "\u2026" : subText;
+      g.appendChild(sub);
+
+      g.addEventListener("click", function () { inspectNode(n); });
+      svg.appendChild(g);
+    }
+  }
+
+  renderFilters();
+  renderGraph();
+  renderFindings();
+})();
+</script>
+</body>
+</html>
