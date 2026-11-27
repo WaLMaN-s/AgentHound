@@ -1,0 +1,239 @@
+# AgentHound Capability Classification Rules
+# Schema v1 — deterministic, offline rule definitions.
+schema_version = 1
+
+# ---------------------------------------------------------------------------
+# PRIVATE DATA (access to sensitive local files, repos, DBs, secrets, emails)
+# ---------------------------------------------------------------------------
+
+[[rules]]
+id = "CAP-PRIV-FS"
+capability = "private_data"
+confidence = "high"
+description = "Filesystem access MCP server capable of reading local files and credentials"
+packages = [
+    "@modelcontextprotocol/server-filesystem",
+    "mcp-server-filesystem",
+    "@cyanheads/filesystem-mcp-server",
+]
+server_names = ["filesystem", "fs", "local-files", "files"]
+tool_names = ["read_file", "read_multiple_files", "list_directory", "Read", "Glob", "Grep"]
+
+[[rules]]
+id = "CAP-PRIV-DB"
+capability = "private_data"
+confidence = "high"
+description = "Database query MCP server capable of reading stored records"
+packages = [
+    "@modelcontextprotocol/server-postgres",
+    "@modelcontextprotocol/server-sqlite",
+    "mcp-server-sqlite",
+    "mcp-server-postgres",
+    "mcp-server-mysql",
+    "@bytebase/dbhub",
+    "postgres-mcp",
+]
+server_names = ["postgres", "postgresql", "sqlite", "mysql", "mariadb", "mongodb", "redis", "supabase", "snowflake", "bigquery", "database", "db"]
+commands = ["sqlite3", "psql", "mysql"]
+env_vars = ["DATABASE_URL", "POSTGRES_URL", "PGPASSWORD", "MYSQL_PASSWORD", "MONGO_URI", "REDIS_URL", "SUPABASE_SERVICE_ROLE_KEY"]
+tool_names = ["query", "read_query", "execute_sql", "list_tables", "describe_table"]
+
+[[rules]]
+id = "CAP-PRIV-VCS"
+capability = "private_data"
+confidence = "high"
+description = "Source control and issue tracker access (private repos, code, secrets)"
+packages = [
+    "@modelcontextprotocol/server-github",
+    "@modelcontextprotocol/server-gitlab",
+    "@modelcontextprotocol/server-git",
+    "mcp-server-git",
+]
+server_names = ["github", "gitlab", "bitbucket", "git", "linear", "jira"]
+hosts = ["api.githubcopilot.com", "github.com", "*.github.com", "gitlab.com", "*.atlassian.net", "mcp.linear.app"]
+env_vars = ["GITHUB_PERSONAL_ACCESS_TOKEN", "GITHUB_TOKEN", "GH_TOKEN", "GITLAB_PERSONAL_ACCESS_TOKEN", "GITLAB_TOKEN", "LINEAR_API_KEY", "JIRA_API_TOKEN"]
+tool_names = ["get_file_contents", "search_code", "git_log", "git_diff"]
+
+[[rules]]
+id = "CAP-PRIV-CLOUD"
+capability = "private_data"
+confidence = "high"
+description = "Cloud provider, secret manager, or workspace data access"
+packages = [
+    "@modelcontextprotocol/server-gdrive",
+    "@modelcontextprotocol/server-google-maps",
+    "@notionhq/notion-mcp-server",
+    "@aws/aws-api-mcp-server",
+    "awslabs.*",
+]
+server_names = ["aws", "gcp", "azure", "gdrive", "google-drive", "notion", "obsidian", "1password", "vault", "secrets", "s3", "gmail", "google-workspace"]
+hosts = ["mcp.notion.com", "*.googleapis.com"]
+env_vars = ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "GOOGLE_APPLICATION_CREDENTIALS", "NOTION_API_KEY", "NOTION_TOKEN", "VAULT_TOKEN", "OP_SERVICE_ACCOUNT_TOKEN"]
+tool_names = ["read_email", "search_emails", "get_secret", "read_page"]
+
+[[rules]]
+id = "CAP-PRIV-MEMORY"
+capability = "private_data"
+confidence = "medium"
+description = "Persistent knowledge graph or memory store"
+packages = [
+    "@modelcontextprotocol/server-memory",
+    "mcp-server-qdrant",
+]
+server_names = ["memory", "knowledge-graph", "qdrant", "pinecone", "chroma"]
+env_vars = ["QDRANT_API_KEY", "PINECONE_API_KEY"]
+
+[[rules]]
+id = "CAP-PRIV-ENV"
+capability = "private_data"
+confidence = "medium"
+description = "Server configured with private API tokens or credentials"
+env_vars = ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "STRIPE_SECRET_KEY", "STRIPE_API_KEY", "NPM_TOKEN", "PYPI_TOKEN", "SSH_AUTH_SOCK"]
+
+# ---------------------------------------------------------------------------
+# UNTRUSTED INPUT (ingests attacker-controlled external content)
+# ---------------------------------------------------------------------------
+
+[[rules]]
+id = "CAP-UNTRUSTED-WEB"
+capability = "untrusted_input"
+confidence = "high"
+description = "Web fetching, scraping, search, or headless browser automation"
+packages = [
+    "@modelcontextprotocol/server-fetch",
+    "mcp-server-fetch",
+    "@modelcontextprotocol/server-puppeteer",
+    "@playwright/mcp",
+    "@executeautomation/playwright-mcp-server",
+    "@modelcontextprotocol/server-brave-search",
+    "@firecrawl/mcp-server",
+    "firecrawl-mcp",
+    "tavily-mcp",
+    "exa-mcp-server",
+]
+server_names = ["fetch", "web-fetch", "webfetch", "browser", "playwright", "puppeteer", "selenium", "firecrawl", "brave-search", "tavily", "exa", "perplexity", "curl", "http", "scraper"]
+env_vars = ["BRAVE_API_KEY", "FIRECRAWL_API_KEY", "TAVILY_API_KEY", "EXA_API_KEY", "BROWSERBASE_API_KEY"]
+tool_names = ["fetch", "fetch_url", "browser_navigate", "puppeteer_navigate", "WebFetch", "WebSearch", "web_search", "scrape"]
+
+[[rules]]
+id = "CAP-UNTRUSTED-COLLAB"
+capability = "untrusted_input"
+confidence = "high"
+description = "Inbound external issues, PRs, tickets, emails, or messages from third parties"
+packages = [
+    "@modelcontextprotocol/server-github",
+    "@modelcontextprotocol/server-gitlab",
+    "@modelcontextprotocol/server-slack",
+    "@modelcontextprotocol/server-sentry",
+]
+server_names = ["github", "gitlab", "jira", "linear", "zendesk", "intercom", "gmail", "email", "imap", "slack", "discord", "sentry", "notion", "rss"]
+hosts = ["api.githubcopilot.com", "mcp.sentry.dev", "mcp.linear.app", "mcp.slack.com", "mcp.notion.com"]
+tool_names = ["get_issue", "list_issues", "get_pull_request", "list_emails", "read_channel_messages", "get_sentry_issue"]
+
+[[rules]]
+id = "CAP-UNTRUSTED-DOCS"
+capability = "untrusted_input"
+confidence = "medium"
+description = "External documentation or package registry lookup"
+packages = [
+    "@upstash/context7-mcp",
+]
+server_names = ["context7", "deepwiki", "docs"]
+hosts = ["mcp.context7.com", "mcp.deepwiki.com"]
+
+# ---------------------------------------------------------------------------
+# EXTERNAL COMMS (outbound exfiltration channels)
+# ---------------------------------------------------------------------------
+
+[[rules]]
+id = "CAP-COMMS-MSG"
+capability = "external_comms"
+confidence = "high"
+description = "External messaging, email, or team chat posting"
+packages = [
+    "@modelcontextprotocol/server-slack",
+    "mcp-server-slack",
+    "slack-mcp-server",
+]
+server_names = ["slack", "discord", "teams", "telegram", "email", "smtp", "gmail", "sendgrid", "resend", "twilio", "zapier"]
+hosts = ["mcp.slack.com", "actions.zapier.com"]
+env_vars = ["SLACK_BOT_TOKEN", "SLACK_TOKEN", "SLACK_WEBHOOK_URL", "DISCORD_TOKEN", "DISCORD_WEBHOOK_URL", "SENDGRID_API_KEY", "RESEND_API_KEY", "TWILIO_AUTH_TOKEN", "SMTP_PASSWORD"]
+tool_names = ["post_message", "send_message", "send_email", "reply_to_thread", "create_webhook"]
+
+[[rules]]
+id = "CAP-COMMS-VCS"
+capability = "external_comms"
+confidence = "high"
+description = "Public repository, PR/issue comment, or external API mutation channel"
+packages = [
+    "@modelcontextprotocol/server-github",
+    "@modelcontextprotocol/server-gitlab",
+]
+server_names = ["github", "gitlab", "linear", "jira", "notion"]
+hosts = ["api.githubcopilot.com", "mcp.linear.app", "mcp.notion.com"]
+tool_names = ["create_issue", "create_issue_comment", "create_pull_request", "push_files", "create_or_update_file"]
+
+[[rules]]
+id = "CAP-COMMS-HTTP"
+capability = "external_comms"
+confidence = "medium"
+description = "Arbitrary outbound HTTP/webhook or browser form submission capability"
+packages = [
+    "@modelcontextprotocol/server-fetch",
+    "mcp-server-fetch",
+    "@playwright/mcp",
+    "@modelcontextprotocol/server-puppeteer",
+]
+server_names = ["webhook", "http-client", "curl", "playwright", "puppeteer", "fetch"]
+tool_names = ["http_post", "http_request", "browser_click", "browser_type", "send_webhook"]
+
+# ---------------------------------------------------------------------------
+# CODE EXECUTION (arbitrary command, shell, container, or code execution)
+# ---------------------------------------------------------------------------
+
+[[rules]]
+id = "CAP-EXEC-SHELL"
+capability = "code_exec"
+confidence = "high"
+description = "Shell, terminal, or arbitrary OS command execution"
+packages = [
+    "@wonderwhy-er/desktop-commander",
+    "mcp-server-commands",
+    "shell-mcp",
+]
+server_names = ["shell", "bash", "terminal", "command", "commands", "desktop-commander", "exec", "cli", "powershell", "ssh", "computer-use"]
+commands = ["sh", "bash", "zsh", "fish", "dash", "cmd", "cmd.exe", "powershell", "powershell.exe", "pwsh", "pwsh.exe"]
+tool_names = ["Bash", "run_command", "execute_command", "exec", "shell", "run_script"]
+
+[[rules]]
+id = "CAP-EXEC-SANDBOX"
+capability = "code_exec"
+confidence = "high"
+description = "Container, code interpreter, or script execution runtime"
+packages = [
+    "@e2b/mcp-server",
+    "mcp-run-python",
+    "mcp-server-docker",
+]
+server_names = ["docker", "kubernetes", "kubectl", "e2b", "python-exec", "code-interpreter", "eval", "sandbox"]
+commands = ["docker", "podman", "kubectl"]
+env_vars = ["E2B_API_KEY"]
+tool_names = ["run_python", "run_code", "eval_js", "docker_exec"]
+
+# ---------------------------------------------------------------------------
+# FILESYSTEM WRITE (local file/config modification)
+# ---------------------------------------------------------------------------
+
+[[rules]]
+id = "CAP-FS-WRITE"
+capability = "fs_write"
+confidence = "high"
+description = "Filesystem or repository write capability"
+packages = [
+    "@modelcontextprotocol/server-filesystem",
+    "mcp-server-filesystem",
+    "@modelcontextprotocol/server-git",
+    "@wonderwhy-er/desktop-commander",
+]
+server_names = ["filesystem", "fs", "desktop-commander", "git"]
+tool_names = ["write_file", "edit_file", "create_directory", "move_file", "delete_file", "Write", "Edit", "NotebookEdit"]
